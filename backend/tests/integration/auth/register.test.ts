@@ -207,4 +207,26 @@ describe("POST /api/auth/register", () => {
       await getPool().query("DELETE FROM users WHERE email = $1", [email]);
     }
   }, 30_000);
+
+  it.each([
+    ["ADMIN", "ADMIN"],
+    ["an arbitrary role", "SUPERUSER"],
+  ])("ignores %s supplied by the client", async (_description, role) => {
+    const email = `test-${randomUUID()}@example.com`;
+    const response = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email, password: "StrongPassword123!", role });
+
+    try {
+      expect(response.status).toBe(201);
+      expect(response.body).toEqual({ id: expect.any(String), name: "Test User", email, role: "USER" });
+      expect(response.body).not.toHaveProperty("password");
+      expect(response.body).not.toHaveProperty("password_hash");
+
+      const { rows } = await getPool().query("SELECT id, role FROM users WHERE email = $1", [email]);
+      expect(rows).toEqual([{ id: response.body.id, role: "USER" }]);
+    } finally {
+      await getPool().query("DELETE FROM users WHERE email = $1", [email]);
+    }
+  }, 30_000);
 });
