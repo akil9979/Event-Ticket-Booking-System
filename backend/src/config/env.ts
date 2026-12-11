@@ -5,6 +5,8 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   DATABASE_URL: z.string().min(1).optional(),
   TEST_DATABASE_URL: z.string().min(1).optional(),
+  JWT_SECRET: z.string().min(1).optional(),
+  TEST_JWT_SECRET: z.string().min(1).optional(),
 });
 
 function validateSecureDatabaseUrl(connectionString: string): string {
@@ -57,4 +59,16 @@ export function getDatabaseUrl(): string {
 
     throw new Error("The selected database URL is not a valid connection string.");
   }
+}
+
+export function getJwtSecret(): string {
+  const environment = getEnvironment();
+  const secret = environment.NODE_ENV === "test" ? environment.TEST_JWT_SECRET : environment.JWT_SECRET;
+
+  if (!secret) {
+    const variableName = environment.NODE_ENV === "test" ? "TEST_JWT_SECRET" : "JWT_SECRET";
+    throw new Error(`${variableName} is required when signing or verifying JWTs.`);
+  }
+
+  return secret;
 }
