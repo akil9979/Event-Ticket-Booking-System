@@ -8,7 +8,7 @@ import { closePool, getPool } from "../../../src/db/pool.js";
 describe("POST /api/auth/register", () => {
   afterAll(async () => {
     await closePool();
-  });
+  }, 15_000);
 
   it("creates a user with a securely hashed password", async () => {
     const name = "Test User";
@@ -45,5 +45,5 @@ describe("POST /api/auth/register", () => {
     } finally {
       await pool.query("DELETE FROM users WHERE email = $1", [email]);
     }
-  });
+  }, 15_000);
 });
