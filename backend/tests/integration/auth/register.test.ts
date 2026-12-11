@@ -127,4 +127,84 @@ describe("POST /api/auth/register", () => {
       await getPool().query("DELETE FROM users WHERE email = $1", [email]);
     }
   }, 15_000);
+
+  it("rejects a duplicate email without changing the original user", async () => {
+    const email = `test-${randomUUID()}@example.com`;
+    const password = "StrongPassword123!";
+    const original = await request(app).post("/api/auth/register").send({ name: "Original User", email, password });
+    const duplicate = await request(app).post("/api/auth/register").send({ name: "Different User", email, password });
+
+    try {
+      expect(original.status).toBe(201);
+      expect(duplicate.status).toBe(409);
+      expect(duplicate.body).toEqual({ message: "Email already registered" });
+
+      const { rows } = await getPool().query(
+        "SELECT id, name, email, password_hash, role FROM users WHERE email = $1",
+        [email],
+      );
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ id: original.body.id, name: "Original User", email, role: "USER" });
+      await expect(argon2.verify(rows[0].password_hash, password)).resolves.toBe(true);
+    } finally {
+      await getPool().query("DELETE FROM users WHERE email = $1", [email]);
+    }
+  }, 15_000);
+
+  it("rejects a case-insensitive duplicate email", async () => {
+    const email = `Test-${randomUUID()}@Example.com`;
+    const original = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email, password: "StrongPassword123!" });
+    const duplicate = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email: email.toUpperCase(), password: "StrongPassword123!" });
+
+    try {
+      expect(original.status).toBe(201);
+      expect(duplicate.status).toBe(409);
+      expect(duplicate.body).toEqual({ message: "Email already registered" });
+    } finally {
+      await getPool().query("DELETE FROM users WHERE email = $1", [email.toLowerCase()]);
+    }
+  }, 15_000);
+
+  it("allows the same name with different emails", async () => {
+    const firstEmail = `test-${randomUUID()}@example.com`;
+    const secondEmail = `test-${randomUUID()}@example.com`;
+    const first = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email: firstEmail, password: "StrongPassword123!" });
+    const second = await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test User", email: secondEmail, password: "StrongPassword123!" });
+
+    try {
+      expect(first.status).toBe(201);
+      expect(second.status).toBe(201);
+    } finally {
+      await getPool().query("DELETE FROM users WHERE email = $1 OR email = $2", [firstEmail, secondEmail]);
+    }
+  }, 15_000);
+
+  it("allows only one concurrent registration for the same email", async () => {
+    const email = `test-${randomUUID()}@example.com`;
+    const [first, second] = await Promise.all([
+      request(app).post("/api/auth/register").send({ name: "Test User", email, password: "StrongPassword123!" }),
+      request(app).post("/api/auth/register").send({ name: "Test User", email, password: "StrongPassword123!" }),
+    ]);
+
+    try {
+      expect([first.status, second.status].sort()).toEqual([201, 409]);
+      expect([first, second].find((response) => response.status === 409)?.body).toEqual({
+        message: "Email already registered",
+      });
+
+      const { rows } = await getPool().query("SELECT id FROM users WHERE email = $1", [email]);
+      expect(rows).toHaveLength(1);
+    } finally {
+      await getPool().query("DELETE FROM users WHERE email = $1", [email]);
+    }
+  }, 15_000);
 });
