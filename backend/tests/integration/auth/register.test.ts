@@ -46,4 +46,21 @@ describe("POST /api/auth/register", () => {
       await pool.query("DELETE FROM users WHERE email = $1", [email]);
     }
   }, 15_000);
+
+  it.each([
+    ["name", { email: `test-${randomUUID()}@example.com`, password: "StrongPassword123!" }],
+    ["email", { name: "Test User", password: "StrongPassword123!" }],
+    ["password", { name: "Test User", email: `test-${randomUUID()}@example.com` }],
+    ["all fields", {}],
+  ])("rejects a request missing %s", async (_field, body) => {
+    const response = await request(app).post("/api/auth/register").send(body);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ message: "Invalid registration data" });
+
+    if ("email" in body) {
+      const { rows } = await getPool().query("SELECT id FROM users WHERE email = $1", [body.email]);
+      expect(rows).toHaveLength(0);
+    }
+  }, 15_000);
 });
