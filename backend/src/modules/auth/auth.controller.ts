@@ -17,7 +17,13 @@ export async function register(request: Request, response: Response, next: NextF
 
   try {
     const { name, email, password } = registration.data;
-    return response.status(201).json(await registerUser(name, email, password));
+    const user = await registerUser(name, email, password);
+
+    if (!user) {
+      return response.status(409).json({ message: "Email already registered" });
+    }
+
+    return response.status(201).json(user);
   } catch (error) {
     next(error);
   }

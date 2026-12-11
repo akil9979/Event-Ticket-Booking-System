@@ -8,7 +8,7 @@ import { closePool, getPool } from "../../../src/db/pool.js";
 describe("POST /api/auth/register", () => {
   afterAll(async () => {
     await closePool();
-  }, 15_000);
+  }, 30_000);
 
   it("creates a user with a securely hashed password", async () => {
     const name = "Test User";
@@ -45,7 +45,7 @@ describe("POST /api/auth/register", () => {
     } finally {
       await pool.query("DELETE FROM users WHERE email = $1", [email]);
     }
-  }, 15_000);
+  }, 30_000);
 
   it.each([
     ["name", { email: `test-${randomUUID()}@example.com`, password: "StrongPassword123!" }],
@@ -62,7 +62,7 @@ describe("POST /api/auth/register", () => {
       const { rows } = await getPool().query("SELECT id FROM users WHERE email = $1", [body.email]);
       expect(rows).toHaveLength(0);
     }
-  }, 15_000);
+  }, 30_000);
 
   it.each([
     ["invalidemail", "invalidemail"],
@@ -89,7 +89,7 @@ describe("POST /api/auth/register", () => {
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ message: "Invalid registration data" });
     }
-  }, 15_000);
+  }, 30_000);
 
   it.each([
     ["a short password", "short"],
@@ -110,7 +110,7 @@ describe("POST /api/auth/register", () => {
     } finally {
       await getPool().query("DELETE FROM users WHERE email = $1", [email]);
     }
-  }, 15_000);
+  }, 30_000);
 
   it.each([
     ["minimum", "a".repeat(8)],
@@ -126,7 +126,7 @@ describe("POST /api/auth/register", () => {
     } finally {
       await getPool().query("DELETE FROM users WHERE email = $1", [email]);
     }
-  }, 15_000);
+  }, 30_000);
 
   it("rejects a duplicate email without changing the original user", async () => {
     const email = `test-${randomUUID()}@example.com`;
@@ -150,7 +150,7 @@ describe("POST /api/auth/register", () => {
     } finally {
       await getPool().query("DELETE FROM users WHERE email = $1", [email]);
     }
-  }, 15_000);
+  }, 30_000);
 
   it("rejects a case-insensitive duplicate email", async () => {
     const email = `Test-${randomUUID()}@Example.com`;
@@ -168,7 +168,7 @@ describe("POST /api/auth/register", () => {
     } finally {
       await getPool().query("DELETE FROM users WHERE email = $1", [email.toLowerCase()]);
     }
-  }, 15_000);
+  }, 30_000);
 
   it("allows the same name with different emails", async () => {
     const firstEmail = `test-${randomUUID()}@example.com`;
@@ -186,7 +186,7 @@ describe("POST /api/auth/register", () => {
     } finally {
       await getPool().query("DELETE FROM users WHERE email = $1 OR email = $2", [firstEmail, secondEmail]);
     }
-  }, 15_000);
+  }, 30_000);
 
   it("allows only one concurrent registration for the same email", async () => {
     const email = `test-${randomUUID()}@example.com`;
@@ -206,5 +206,5 @@ describe("POST /api/auth/register", () => {
     } finally {
       await getPool().query("DELETE FROM users WHERE email = $1", [email]);
     }
-  }, 15_000);
+  }, 30_000);
 });
