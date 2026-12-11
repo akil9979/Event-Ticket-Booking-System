@@ -1,0 +1,17 @@
+# Dependencies
+**/node_modules/
+
+# Compiled output and TypeScript build metadata
+**/dist/
+*.tsbuildinfo
+
+# Test and tool output
+**/coverage/
+*.log
+npm-debug.log*
+
+# Local environment files (keep documented templates)
+.env
+.env.*
+!.env.example
+!**/.env.example
