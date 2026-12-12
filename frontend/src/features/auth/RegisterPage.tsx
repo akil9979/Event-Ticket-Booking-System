@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Ticket } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import eventCollage from '../../assets/event-collage.png'
+import eventCollage from '../../assets/event-collage.jpg'
 import { registerUser } from './auth.api'
 
 export function RegisterPage() {

@@ -4,7 +4,7 @@ import musicImage from '../../assets/categories/music.jpg'
 import sportsImage from '../../assets/categories/sports.jpg'
 import theatreImage from '../../assets/categories/theatre.jpg'
 import workshopImage from '../../assets/categories/workshop.jpg'
-import fallbackImage from '../../assets/event-collage.png'
+import fallbackImage from '../../assets/event-collage.jpg'
 
 export type CategoryImageInfo = {
   src: string

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import eventCollage from '../../assets/event-collage.png'
+import eventCollage from '../../assets/event-collage.jpg'
 import { Footer } from '../../components/Footer'
 import { Navbar } from '../../components/Navbar'
 import { ApiError } from '../../lib/api'

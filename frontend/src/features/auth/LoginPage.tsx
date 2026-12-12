@@ -3,7 +3,7 @@ import { Ticket } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { loginUser } from './auth.api'
 import { useAuth } from './AuthContext'
-import eventCollage from '../../assets/event-collage.png'
+import eventCollage from '../../assets/event-collage.jpg'
 
 export function LoginPage() {
   const navigate = useNavigate()

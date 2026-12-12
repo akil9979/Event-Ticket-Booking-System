@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, ChevronDown, Sparkles } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import eventCollage from '../../assets/event-collage.png'
+import eventCollage from '../../assets/event-collage.jpg'
 import { Footer } from '../../components/Footer'
 import { Navbar } from '../../components/Navbar'
 import { ApiError } from '../../lib/api'
