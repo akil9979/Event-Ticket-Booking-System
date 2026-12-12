@@ -138,7 +138,7 @@ export function BookingDialog({ event, onClose, onSuccess }: BookingDialogProps)
           <button
             type="button"
             onClick={onClose}
-            className="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+            className="mt-4 w-full rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
           >
             Done
           </button>
@@ -185,7 +185,7 @@ export function BookingDialog({ event, onClose, onSuccess }: BookingDialogProps)
                   setError('')
                 }}
                 disabled={submitting}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-center text-base font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-center text-base font-semibold text-slate-900 focus:border-violet-600 focus:outline-none"
               />
               <button
                 type="button"
@@ -227,7 +227,7 @@ export function BookingDialog({ event, onClose, onSuccess }: BookingDialogProps)
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{submitting ? 'Booking…' : 'Confirm Booking'}</span>

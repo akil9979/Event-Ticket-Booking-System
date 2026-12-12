@@ -34,10 +34,10 @@ type NavbarProps = {
 }
 
 function getTabClasses({ isActive }: { isActive: boolean }) {
-  return `inline-flex shrink-0 items-center gap-2 border-b-2 px-1 py-3 text-sm font-medium transition ${
+  return `inline-flex shrink-0 items-center gap-2 border-b-[3px] px-1 py-3 text-sm transition ${
     isActive
-      ? 'border-violet-600 text-violet-700'
-      : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
+      ? 'border-violet-600 font-semibold text-violet-700'
+      : 'border-transparent font-medium text-slate-600 hover:border-slate-300 hover:text-slate-900'
   }`
 }
 
@@ -93,16 +93,16 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
   const activeCount = filterHandlers?.activeCount ?? 0
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+    <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:flex-nowrap md:gap-4">
         <Link
           to={session ? '/home' : '/login'}
-          className="order-1 flex shrink-0 items-center gap-2 font-bold text-indigo-700"
+          className="order-1 flex shrink-0 items-center gap-2 font-bold text-slate-900"
         >
-          <span className="rounded-xl bg-linear-to-br from-indigo-600 to-violet-600 p-1.5 text-white shadow-sm">
+          <span className="rounded-xl bg-violet-700 p-1.5 text-white shadow-2xs">
             <Ticket className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="tracking-tight">Evently</span>
+          <span className="text-lg tracking-tight">Evently</span>
         </Link>
 
         {session ? (
@@ -128,10 +128,10 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
 
             <div className="order-2 flex shrink-0 items-center gap-2 md:order-3 sm:gap-3">
               <div
-                className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-700"
+                className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm text-slate-800 shadow-2xs"
                 title={session.user.name}
               >
-                <User className="h-4 w-4 shrink-0 text-violet-600" aria-hidden="true" />
+                <User className="h-4 w-4 shrink-0 text-violet-700" aria-hidden="true" />
                 <span className="max-w-24 truncate font-medium sm:max-w-36">
                   {session.user.name}
                 </span>
@@ -141,7 +141,7 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
                 type="button"
                 onClick={handleLogout}
                 aria-label="Logout"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Logout</span>
@@ -151,9 +151,10 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
         ) : (
           <Link
             to="/login"
-            className="order-2 rounded-full bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+            className="order-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-semibold text-slate-800 shadow-2xs transition hover:border-violet-300 hover:text-violet-700"
           >
-            Sign in
+            <User className="h-4 w-4 text-slate-600" aria-hidden="true" />
+            <span>Sign in</span>
           </Link>
         )}
       </div>

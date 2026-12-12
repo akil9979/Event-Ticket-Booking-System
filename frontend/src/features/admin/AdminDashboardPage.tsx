@@ -105,9 +105,9 @@ export function AdminDashboardPage() {
   const seats = events.reduce((total, event) => total + event.availableSeats, 0)
 
   return (
-    <main className="flex min-h-screen flex-col bg-slate-50">
+    <main className="flex min-h-screen flex-col bg-[#faf9ff]">
       <Navbar />
-      <section className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-7xl flex-1 p-6">
+      <section className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">Event Management</h1>
@@ -118,7 +118,7 @@ export function AdminDashboardPage() {
           <button
             type="button"
             onClick={() => setFormEvent(null)}
-            className="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white"
+            className="rounded-xl bg-violet-700 px-4 py-2.5 font-semibold text-white transition hover:bg-violet-800"
           >
             Add Event
           </button>

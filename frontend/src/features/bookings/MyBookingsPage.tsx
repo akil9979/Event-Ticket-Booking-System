@@ -74,9 +74,9 @@ export function MyBookingsPage() {
   ]
 
   return (
-    <main className="flex min-h-screen flex-col bg-slate-50">
+    <main className="flex min-h-screen flex-col bg-[#faf9ff]">
       <Navbar />
-      <section className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-6xl flex-1 p-6">
+      <section className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">My Bookings</h1>
@@ -86,7 +86,7 @@ export function MyBookingsPage() {
           </div>
           <Link
             to="/events"
-            className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="inline-flex items-center justify-center rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
           >
             Explore Events
           </Link>

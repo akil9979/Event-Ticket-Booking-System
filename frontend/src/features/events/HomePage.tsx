@@ -110,10 +110,10 @@ export function HomePage() {
   const categorySections = groupCategoriesWithMinimumEvents(events)
 
   return (
-    <main className="flex min-h-screen flex-col bg-slate-50">
+    <main className="flex min-h-screen flex-col bg-[#faf9ff]">
       <Navbar />
 
-      <div className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-6xl flex-1 space-y-12 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-7xl flex-1 space-y-10 px-4 py-6 sm:px-6 sm:py-8">
         <section className="relative overflow-hidden rounded-3xl bg-indigo-950 px-6 py-10 text-white shadow-xl sm:px-10 sm:py-12">
           <img
             src={eventCollage}
@@ -243,7 +243,7 @@ export function HomePage() {
               ) : featuredUpcoming.length === 0 ? (
                 <p className="py-10 text-center text-slate-600">No upcoming events found.</p>
               ) : (
-                <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {featuredUpcoming.map((eventItem) => (
                     <EventCard key={eventItem.id} event={eventItem} onBook={setSelectedEvent} />
                   ))}
@@ -272,8 +272,8 @@ export function HomePage() {
                   </Link>
                 </div>
 
-                <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.slice(0, 3).map((eventItem) => (
+                <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {items.slice(0, 4).map((eventItem) => (
                     <EventCard key={eventItem.id} event={eventItem} onBook={setSelectedEvent} />
                   ))}
                 </div>
@@ -290,7 +290,7 @@ export function HomePage() {
             <div className="mt-5 flex justify-center gap-3">
               <Link
                 to="/login"
-                className="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                className="rounded-full bg-violet-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-800"
               >
                 Sign in
               </Link>

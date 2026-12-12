@@ -127,7 +127,7 @@ export function EventsPage() {
     : []
 
   return (
-    <main className="flex min-h-screen flex-col bg-slate-50">
+    <main className="flex min-h-screen flex-col bg-[#faf9ff]">
       <Navbar
         searchHandlers={{
           query: filters.name,
@@ -144,7 +144,7 @@ export function EventsPage() {
         }}
       />
 
-      <section className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-6xl flex-1 p-6">
+      <section className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
         <div className="relative overflow-hidden rounded-3xl bg-indigo-950 px-6 py-8 text-white shadow-xl sm:px-10">
           <img
             src={eventCollage}
@@ -207,7 +207,7 @@ export function EventsPage() {
         ) : events.length === 0 ? (
           <p className="p-10 text-center text-slate-600">No upcoming events found.</p>
         ) : (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {events.map((eventItem) => (
               <EventCard key={eventItem.id} event={eventItem} onBook={setSelectedEvent} />
             ))}
