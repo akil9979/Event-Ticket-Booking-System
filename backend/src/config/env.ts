@@ -7,6 +7,7 @@ const environmentSchema = z.object({
   TEST_DATABASE_URL: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(1).optional(),
   TEST_JWT_SECRET: z.string().min(1).optional(),
+  CORS_ORIGIN: z.string().url().optional(),
 });
 
 function validateSecureDatabaseUrl(connectionString: string): string {
@@ -71,4 +72,14 @@ export function getJwtSecret(): string {
   }
 
   return secret;
+}
+
+export function getCorsOrigin(): string | undefined {
+  const environment = getEnvironment();
+
+  if (environment.NODE_ENV === "production" && !environment.CORS_ORIGIN) {
+    throw new Error("CORS_ORIGIN is required in production.");
+  }
+
+  return environment.CORS_ORIGIN;
 }
