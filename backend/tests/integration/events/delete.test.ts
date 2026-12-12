@@ -59,6 +59,31 @@ describe("DELETE /api/events/:id", () => {
     await closePool();
   }, 30_000);
 
+  it("rejects deletion of an upcoming event with confirmed bookings", async () => {
+    const admin = await createAuthenticatedUser("ADMIN");
+    const customer = await createAuthenticatedUser("USER");
+    const event = await createFutureEvent(admin.token);
+
+    try {
+      const booking = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set("Authorization", `Bearer ${customer.token}`)
+        .send({ ticketQuantity: 1 });
+
+      expect(booking.status).toBe(201);
+
+      const response = await request(app)
+        .delete(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${admin.token}`);
+
+      expect(response.status).toBe(409);
+    } finally {
+      await getPool().query("DELETE FROM bookings WHERE event_id = $1", [event.id]);
+      await getPool().query("DELETE FROM events WHERE id = $1", [event.id]);
+      await getPool().query("DELETE FROM users WHERE email = $1 OR email = $2", [admin.email, customer.email]);
+    }
+  }, 30_000);
+
   it("soft-deletes an event, sets deleted_at and updated_at, and preserves the DB record", async () => {
     const admin = await createAuthenticatedUser("ADMIN");
     const event = await createFutureEvent(admin.token);
