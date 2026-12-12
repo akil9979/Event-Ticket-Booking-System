@@ -176,7 +176,9 @@ describe('Event discovery and filtering regression tests', () => {
     ['minPrice > maxPrice', { minPrice: '500', maxPrice: '100' }],
     ['negative minPrice', { minPrice: '-10' }],
     ['startDate > endDate', { startDate: '2027-08-10', endDate: '2027-08-01' }],
-  ])('rejects invalid filter range (%s) without calling search API', async (_label, values) => {
+  ])(
+    'rejects invalid filter range (%s) without calling search API',
+    async (_label, values: Partial<Record<'minPrice' | 'maxPrice' | 'startDate' | 'endDate', string>>) => {
     seedSession()
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
     const user = userEvent.setup()
