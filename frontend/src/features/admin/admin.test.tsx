@@ -40,6 +40,26 @@ describe('Administrator event management', () => {
     expect(screen.queryByRole('link', { name: /admin dashboard/i })).not.toBeInTheDocument()
   })
 
+  it('searches upcoming events from the administrator dashboard', async () => {
+    seedSession()
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response([event]))
+      .mockReturnValueOnce(response([event]))
+    const user = userEvent.setup()
+    render(<App />)
+
+    await screen.findByText('MUSIC-2027')
+    await user.type(screen.getByLabelText(/^search$/i), 'Music')
+    await user.click(screen.getByRole('button', { name: /apply filters/i }))
+
+    expect(await screen.findByText('MUSIC-2027')).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      '/api/events/search?name=Music',
+      expect.objectContaining({ headers: expect.any(Object) }),
+    )
+  })
+
   it('validates and creates an event, then refreshes the table', async () => {
     seedSession()
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
@@ -49,16 +69,17 @@ describe('Administrator event management', () => {
     const user = userEvent.setup()
     render(<App />)
     await user.click(await screen.findByRole('button', { name: /add event/i }))
-    await user.click(screen.getByRole('button', { name: /save event/i }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/required/i)
-    await user.type(screen.getByLabelText(/event code/i), 'music-2027')
-    await user.type(screen.getByLabelText(/^event name/i), 'Music Festival')
-    await user.type(screen.getByLabelText(/venue/i), 'City Arena')
-    await user.type(screen.getByLabelText(/category/i), 'Music')
-    await user.type(screen.getByLabelText(/event date and time/i), '2027-05-10T18:30')
-    await user.type(screen.getByLabelText(/ticket price/i), '1250')
-    await user.type(screen.getByLabelText(/available seats/i), '20')
-    await user.click(screen.getByRole('button', { name: /save event/i }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: /save event/i }))
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/required/i)
+    await user.type(within(dialog).getByLabelText(/event code/i), 'music-2027')
+    await user.type(within(dialog).getByLabelText(/^event name/i), 'Music Festival')
+    await user.type(within(dialog).getByLabelText(/venue/i), 'City Arena')
+    await user.type(within(dialog).getByLabelText(/category/i), 'Music')
+    await user.type(within(dialog).getByLabelText(/event date and time/i), '2027-05-10T18:30')
+    await user.type(within(dialog).getByLabelText(/ticket price/i), '1250')
+    await user.type(within(dialog).getByLabelText(/available seats/i), '20')
+    await user.click(within(dialog).getByRole('button', { name: /save event/i }))
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3))
     expect(await screen.findByText('MUSIC-2027')).toBeInTheDocument()
   })
