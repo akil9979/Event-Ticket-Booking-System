@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Footer } from '../../components/Footer'
 import { Navbar } from '../../components/Navbar'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
@@ -104,9 +105,9 @@ export function AdminDashboardPage() {
   const seats = events.reduce((total, event) => total + event.availableSeats, 0)
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="flex min-h-screen flex-col bg-slate-50">
       <Navbar />
-      <section className="mx-auto max-w-7xl p-6">
+      <section className="mx-auto w-full max-w-7xl flex-1 p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">Event Management</h1>
@@ -171,6 +172,8 @@ export function AdminDashboardPage() {
           />
         )}
       </section>
+
+      <Footer />
 
       {formEvent !== undefined && (
         <EventFormDialog

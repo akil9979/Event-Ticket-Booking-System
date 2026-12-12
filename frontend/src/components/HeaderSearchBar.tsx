@@ -10,6 +10,7 @@ const EVENT_CATEGORIES = [
   'Theatre',
   'Comedy',
   'Workshop',
+  'Cultural',
 ]
 
 export type HeaderSearchHandlers = {
@@ -83,13 +84,13 @@ export function HeaderSearchBar({ searchHandlers }: HeaderSearchBarProps) {
       role="search"
       aria-label="Search events"
       onSubmit={handleSubmit}
-      className="order-3 flex w-full items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 transition hover:border-violet-300 focus-within:border-violet-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-violet-100 md:order-2 md:max-w-xl md:flex-1 lg:max-w-2xl"
+      className="flex min-w-0 flex-1 items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 transition hover:border-violet-300 focus-within:border-violet-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-violet-100"
     >
       <select
         aria-label="Search category"
         value={category}
         onChange={(event) => handleCategoryChange(event.target.value)}
-        className="max-w-32 cursor-pointer truncate bg-transparent pr-2 text-xs font-medium text-slate-700 focus:outline-none sm:max-w-40 sm:text-sm"
+        className="max-w-28 cursor-pointer truncate bg-transparent pr-2 text-xs font-medium text-slate-700 focus:outline-none sm:max-w-40 sm:text-sm"
       >
         <option value="">All Categories</option>
         {EVENT_CATEGORIES.map((item) => (

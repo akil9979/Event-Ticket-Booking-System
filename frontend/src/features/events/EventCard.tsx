@@ -1,6 +1,6 @@
 import { Calendar, MapPin, Ticket } from 'lucide-react'
-import eventCollage from '../../assets/event-collage.png'
 import { formatInr } from '../bookings/booking.api'
+import { getCategoryImage } from './categoryImages'
 import type { EventItem } from './event.api'
 
 type EventCardProps = {
@@ -21,29 +21,20 @@ function getAvailabilityBadge(availableSeats: number, hasStarted: boolean) {
   return { label: 'Available', classes: 'bg-emerald-50 text-emerald-700' }
 }
 
-function getCategoryImagePosition(category: string) {
-  const normalized = category.toLowerCase()
-  if (normalized.includes('sport')) return '50% 75%'
-  if (normalized.includes('theatre')) return '90% 75%'
-  if (normalized.includes('tech')) return '75% 25%'
-  return '45% 25%'
-}
-
 export function EventCard({ event, onBook }: EventCardProps) {
   const hasStarted = new Date(event.startsAt) <= new Date()
   const isDisabled = hasStarted || event.availableSeats === 0
   const badge = getAvailabilityBadge(event.availableSeats, hasStarted)
-  const imagePosition = getCategoryImagePosition(event.category)
+  const categoryImage = getCategoryImage(event.category)
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-indigo-100 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl">
-      <div className="relative aspect-[16/8] overflow-hidden bg-indigo-950">
+      <div className="relative aspect-[16/9] overflow-hidden bg-indigo-950">
         <img
-          src={eventCollage}
-          alt=""
+          src={categoryImage.src}
+          alt={categoryImage.alt}
           loading="lazy"
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          style={{ objectPosition: imagePosition }}
         />
         <div className="absolute inset-0 bg-linear-to-t from-slate-950/60 via-transparent to-transparent" />
         <span className={`absolute bottom-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold ${badge.classes}`}>

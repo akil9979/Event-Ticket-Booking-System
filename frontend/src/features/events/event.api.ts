@@ -31,6 +31,39 @@ export const EMPTY_FILTERS: EventFilterValues = {
   maxPrice: '',
 }
 
+export function hasInvalidFilterRange(filters: EventFilterValues) {
+  return Boolean(
+    (filters.minPrice && Number(filters.minPrice) < 0) ||
+      (filters.maxPrice && Number(filters.maxPrice) < 0) ||
+      (filters.minPrice && filters.maxPrice && Number(filters.minPrice) > Number(filters.maxPrice)) ||
+      (filters.startDate && filters.endDate && filters.startDate > filters.endDate),
+  )
+}
+
+export function toFilterSearchParams(filters: EventFilterValues): URLSearchParams {
+  const params = new URLSearchParams()
+  if (filters.name.trim()) params.set('name', filters.name.trim())
+  if (filters.venue.trim()) params.set('venue', filters.venue.trim())
+  if (filters.category.trim()) params.set('category', filters.category.trim())
+  if (filters.startDate) params.set('startDate', filters.startDate)
+  if (filters.endDate) params.set('endDate', filters.endDate)
+  if (filters.minPrice) params.set('minPrice', filters.minPrice)
+  if (filters.maxPrice) params.set('maxPrice', filters.maxPrice)
+  return params
+}
+
+export function fromFilterSearchParams(params: URLSearchParams): EventFilterValues {
+  return {
+    name: params.get('name') ?? '',
+    venue: params.get('venue') ?? '',
+    category: params.get('category') ?? '',
+    startDate: params.get('startDate') ?? '',
+    endDate: params.get('endDate') ?? '',
+    minPrice: params.get('minPrice') ?? '',
+    maxPrice: params.get('maxPrice') ?? '',
+  }
+}
+
 export function fetchEvents(token: string, signal?: AbortSignal) {
   return api<EventItem[]>('/events', { signal }, token)
 }

@@ -6,6 +6,8 @@ type EventFiltersProps = {
   onChange: (nextFilters: EventFilterValues) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onClear: () => void
+  error?: string
+  compact?: boolean
 }
 
 const FILTER_FIELDS: Array<{ key: keyof EventFilterValues; label: string; type?: string }> = [
@@ -18,26 +20,54 @@ const FILTER_FIELDS: Array<{ key: keyof EventFilterValues; label: string; type?:
   { key: 'maxPrice', label: 'Max price', type: 'number' },
 ]
 
-export function EventFilters({ filters, onChange, onSubmit, onClear }: EventFiltersProps) {
+export function EventFilters({
+  filters,
+  onChange,
+  onSubmit,
+  onClear,
+  error,
+  compact = false,
+}: EventFiltersProps) {
   return (
-    <form onSubmit={onSubmit} className="mt-5 grid gap-3 rounded-xl bg-white p-4 shadow-sm sm:grid-cols-3">
+    <form
+      onSubmit={onSubmit}
+      className={
+        compact
+          ? 'grid gap-3 sm:grid-cols-2'
+          : 'mt-5 grid gap-3 rounded-xl bg-white p-4 shadow-sm sm:grid-cols-3'
+      }
+    >
       {FILTER_FIELDS.map(({ key, label, type = 'text' }) => (
-        <label key={key} className="text-sm">
+        <label key={key} className="text-sm font-medium text-slate-700">
           {label}
           <input
             type={type}
             value={filters[key]}
             onChange={(event) => onChange({ ...filters, [key]: event.target.value })}
-            className="mt-1 w-full rounded-lg border p-2"
+            className="mt-1 w-full rounded-lg border border-slate-300 p-2 font-normal text-slate-900"
           />
         </label>
       ))}
-      <div className="flex gap-2 sm:col-span-3">
-        <button className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white">
-          Apply filters
-        </button>
-        <button type="button" onClick={onClear} className="rounded-lg border px-3 py-2">
+
+      {error && (
+        <p role="alert" className="text-sm text-rose-600 sm:col-span-2">
+          {error}
+        </p>
+      )}
+
+      <div className={`flex flex-wrap gap-2 pt-2 ${compact ? 'sm:col-span-2 sm:justify-end' : 'sm:col-span-3'}`}>
+        <button
+          type="button"
+          onClick={onClear}
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
           Clear filters
+        </button>
+        <button
+          type="submit"
+          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+        >
+          Apply filters
         </button>
       </div>
     </form>

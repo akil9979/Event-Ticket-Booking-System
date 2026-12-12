@@ -191,8 +191,10 @@ describe('Ticket booking workflow', () => {
     render(<App />)
 
     await screen.findByText('Indie Rock Night')
-    await user.type(screen.getByLabelText(/^search$/i), 'Indie')
-    await user.click(screen.getByRole('button', { name: /apply filters/i }))
+    await user.type(
+      screen.getByPlaceholderText('Search for events, venues, and more...'),
+      'Indie{Enter}',
+    )
 
     await user.click(await screen.findByRole('button', { name: /book tickets/i }))
 

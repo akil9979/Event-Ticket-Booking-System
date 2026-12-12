@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './features/auth/AuthContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { EventsPage } from './features/events/EventsPage'
+import { HomePage } from './features/events/HomePage'
 import { MyBookingsPage } from './features/bookings/MyBookingsPage'
 import { AdminDashboardPage } from './features/admin/AdminDashboardPage'
 
@@ -20,6 +21,7 @@ export default function App() {
         <Routes>
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/home" element={<HomePage />} />
           <Route
             path="/events"
             element={

@@ -1,3 +1,4 @@
 # Local visual assets
 
-`event-collage.png` is an original, project-specific image generated with OpenAI's image generation tool for Evently. It contains no third-party stock asset, logo, or watermark and may be used with this project.
+- `event-collage.png` is an original, project-specific image generated with OpenAI's image generation tool for Evently and serves as the hero backdrop and default fallback category image.
+- `categories/*.jpg` (`music.jpg`, `sports.jpg`, `conference.jpg`, `theatre.jpg`, `workshop.jpg`, `cultural.jpg`) are original, project-specific category illustrations generated with Gemini's image generation tool for Evently. None contain third-party stock assets, logos, or watermarks.

@@ -141,16 +141,20 @@ describe('Event discovery and filtering regression tests', () => {
 
     await screen.findByText(/no upcoming events found/i)
 
-    await user.type(screen.getByLabelText(/^search$/i), 'Jazz')
-    await user.type(screen.getByLabelText(/^venue$/i), 'City Hall')
-    await user.type(screen.getByLabelText(/^category$/i), 'Music')
-    await user.type(screen.getByLabelText(/start date/i), '2027-07-01')
-    await user.type(screen.getByLabelText(/end date/i), '2027-07-31')
-    await user.type(screen.getByLabelText(/min price/i), '100')
-    await user.type(screen.getByLabelText(/max price/i), '1000')
-    await user.click(screen.getByRole('button', { name: /apply filters/i }))
+    await user.click(screen.getByRole('button', { name: /^filters$/i }))
+    const filterDialog = screen.getByRole('dialog', { name: /filter events/i })
+
+    await user.type(within(filterDialog).getByLabelText(/^search$/i), 'Jazz')
+    await user.type(within(filterDialog).getByLabelText(/^venue$/i), 'City Hall')
+    await user.type(within(filterDialog).getByLabelText(/^category$/i), 'Music')
+    await user.type(within(filterDialog).getByLabelText(/start date/i), '2027-07-01')
+    await user.type(within(filterDialog).getByLabelText(/end date/i), '2027-07-31')
+    await user.type(within(filterDialog).getByLabelText(/min price/i), '100')
+    await user.type(within(filterDialog).getByLabelText(/max price/i), '1000')
+    await user.click(within(filterDialog).getByRole('button', { name: /apply filters/i }))
 
     expect(await screen.findByText('Jazz Fest')).toBeInTheDocument()
+    expect(screen.getByText('Venue: City Hall')).toBeInTheDocument()
 
     const searchUrl = String(fetchSpy.mock.calls[1]?.[0])
     expect(searchUrl.startsWith('/api/events/search?')).toBe(true)
@@ -163,13 +167,13 @@ describe('Event discovery and filtering regression tests', () => {
     expect(params.get('minPrice')).toBe('100')
     expect(params.get('maxPrice')).toBe('1000')
 
-    await user.click(screen.getByRole('button', { name: /clear filters/i }))
+    await user.click(screen.getByRole('button', { name: /clear all filters/i }))
 
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledTimes(3)
     })
     expect(fetchSpy.mock.calls[2]?.[0]).toBe('/api/events')
-    expect(screen.getByLabelText(/^search$/i)).toHaveValue('')
+    expect(screen.getByPlaceholderText('Search for events, venues, and more...')).toHaveValue('')
   })
 
   it.each([
@@ -179,23 +183,35 @@ describe('Event discovery and filtering regression tests', () => {
   ])(
     'rejects invalid filter range (%s) without calling search API',
     async (_label, values: Partial<Record<'minPrice' | 'maxPrice' | 'startDate' | 'endDate', string>>) => {
-    seedSession()
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
-    const user = userEvent.setup()
+      seedSession()
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
+      const user = userEvent.setup()
 
-    render(<App />)
-    await screen.findByText(/no upcoming events found/i)
+      render(<App />)
+      await screen.findByText(/no upcoming events found/i)
 
-    if (values.minPrice) await user.type(screen.getByLabelText(/min price/i), values.minPrice)
-    if (values.maxPrice) await user.type(screen.getByLabelText(/max price/i), values.maxPrice)
-    if (values.startDate) await user.type(screen.getByLabelText(/start date/i), values.startDate)
-    if (values.endDate) await user.type(screen.getByLabelText(/end date/i), values.endDate)
+      await user.click(screen.getByRole('button', { name: /^filters$/i }))
+      const filterDialog = screen.getByRole('dialog', { name: /filter events/i })
 
-    await user.click(screen.getByRole('button', { name: /apply filters/i }))
+      if (values.minPrice) {
+        await user.type(within(filterDialog).getByLabelText(/min price/i), values.minPrice)
+      }
+      if (values.maxPrice) {
+        await user.type(within(filterDialog).getByLabelText(/max price/i), values.maxPrice)
+      }
+      if (values.startDate) {
+        await user.type(within(filterDialog).getByLabelText(/start date/i), values.startDate)
+      }
+      if (values.endDate) {
+        await user.type(within(filterDialog).getByLabelText(/end date/i), values.endDate)
+      }
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/check your filter ranges/i)
-    expect(fetchSpy).toHaveBeenCalledTimes(1)
-  })
+      await user.click(within(filterDialog).getByRole('button', { name: /apply filters/i }))
+
+      expect(within(filterDialog).getByRole('alert')).toHaveTextContent(/check your filter ranges/i)
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it('clears session and redirects to /login on HTTP 401', async () => {
     seedSession()
@@ -238,8 +254,10 @@ describe('Event discovery and filtering regression tests', () => {
 
     expect(screen.getByText(/loading events/i)).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText(/^search$/i), 'Fresh')
-    await user.click(screen.getByRole('button', { name: /apply filters/i }))
+    await user.type(
+      screen.getByPlaceholderText('Search for events, venues, and more...'),
+      'Fresh{Enter}',
+    )
 
     expect(await screen.findByText('Fresh Search Result')).toBeInTheDocument()
 
@@ -267,5 +285,53 @@ describe('Event discovery and filtering regression tests', () => {
     })
     expect(screen.getByText('Fresh Search Result')).toBeInTheDocument()
     expect(screen.queryByText('Stale Initial Event')).not.toBeInTheDocument()
+  })
+
+  it('allows opening filters, closing with Escape, and removing individual active filter chips', async () => {
+    seedSession()
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse([]))
+      .mockReturnValueOnce(
+        jsonResponse([
+          {
+            id: 'e-1',
+            name: 'Jazz Night',
+            venue: 'Blue Note Arena',
+            category: 'Music',
+            startsAt: '2027-07-01T18:00:00.000Z',
+            ticketPrice: '750.00',
+            availableSeats: 20,
+          },
+        ]),
+      )
+      .mockReturnValueOnce(jsonResponse([]))
+
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByText(/no upcoming events found/i)
+
+    await user.click(screen.getByRole('button', { name: /^filters$/i }))
+    expect(screen.getByRole('dialog', { name: /filter events/i })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: /filter events/i })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^filters$/i }))
+    const dialog = screen.getByRole('dialog', { name: /filter events/i })
+    await user.type(within(dialog).getByLabelText(/^venue$/i), 'Blue Note')
+    await user.type(within(dialog).getByLabelText(/^category$/i), 'Music')
+    await user.click(within(dialog).getByRole('button', { name: /apply filters/i }))
+
+    expect(await screen.findByText('Jazz Night')).toBeInTheDocument()
+    expect(screen.getByText('Venue: Blue Note')).toBeInTheDocument()
+    expect(screen.getByText('Category: Music')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /remove venue filter/i }))
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenNthCalledWith(3, '/api/events/search?category=Music', expect.any(Object))
+    })
+    expect(screen.queryByText('Venue: Blue Note')).not.toBeInTheDocument()
+    expect(screen.getByText('Category: Music')).toBeInTheDocument()
   })
 })

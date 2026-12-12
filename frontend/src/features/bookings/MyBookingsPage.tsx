@@ -1,6 +1,7 @@
 import { Loader2, Ticket } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Footer } from '../../components/Footer'
 import { Navbar } from '../../components/Navbar'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
@@ -73,9 +74,9 @@ export function MyBookingsPage() {
   ]
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="flex min-h-screen flex-col bg-slate-50">
       <Navbar />
-      <section className="mx-auto max-w-6xl p-6">
+      <section className="mx-auto w-full max-w-6xl flex-1 p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">My Bookings</h1>
@@ -178,6 +179,8 @@ export function MyBookingsPage() {
           </div>
         )}
       </section>
+
+      <Footer />
 
       {selectedBooking && (
         <CancelBookingDialog

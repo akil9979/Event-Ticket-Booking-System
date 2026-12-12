@@ -56,7 +56,11 @@ describe('Administrator event management', () => {
 
     expect(await screen.findByRole('heading', { name: /event management/i })).toBeInTheDocument()
     expect(screen.getByText('MUSIC-2027')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /admin dashboard/i })).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('navigation', { name: /primary navigation/i })).getByRole('link', {
+        name: /admin dashboard/i,
+      }),
+    ).toBeInTheDocument()
     expect(fetchSpy).toHaveBeenCalledWith(
       '/api/events',
       expect.objectContaining({

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
@@ -59,19 +59,22 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders two-level navigation with active underline and role-based links for USER', async () => {
+  it('renders two-level navigation with Home, Explore Events, My Bookings, and role-based links', async () => {
     seedSession('USER')
     vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
 
     render(<App />)
 
-    const exploreLink = await screen.findByRole('link', { name: /explore events/i })
-    const bookingsLink = screen.getByRole('link', { name: /my bookings/i })
+    const nav = await screen.findByRole('navigation', { name: /primary navigation/i })
+    const homeLink = within(nav).getByRole('link', { name: /^home$/i })
+    const exploreLink = within(nav).getByRole('link', { name: /explore events/i })
+    const bookingsLink = within(nav).getByRole('link', { name: /my bookings/i })
 
+    expect(homeLink).toHaveAttribute('href', '/home')
     expect(exploreLink).toHaveAttribute('aria-current', 'page')
     expect(exploreLink.className).toContain('border-violet-600')
     expect(bookingsLink).not.toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByRole('link', { name: /admin dashboard/i })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: /admin dashboard/i })).not.toBeInTheDocument()
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
   })
 
@@ -82,7 +85,8 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
 
     render(<App />)
 
-    const adminLink = await screen.findByRole('link', { name: /admin dashboard/i })
+    const nav = await screen.findByRole('navigation', { name: /primary navigation/i })
+    const adminLink = within(nav).getByRole('link', { name: /admin dashboard/i })
     expect(adminLink).toHaveAttribute('aria-current', 'page')
     expect(adminLink.className).toContain('border-violet-600')
   })
@@ -102,8 +106,10 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
 
     await screen.findByText(/no upcoming events found/i)
 
-    await user.type(screen.getByLabelText(/^venue$/i), 'Blue Note')
-    await user.click(screen.getByRole('button', { name: /apply filters/i }))
+    await user.click(screen.getByRole('button', { name: /^filters$/i }))
+    const filterDialog = screen.getByRole('dialog', { name: /filter events/i })
+    await user.type(within(filterDialog).getByLabelText(/^venue$/i), 'Blue Note')
+    await user.click(within(filterDialog).getByRole('button', { name: /apply filters/i }))
     await screen.findByText('Jazz Night')
 
     const headerInput = screen.getByPlaceholderText('Search for events, venues, and more...')
@@ -124,8 +130,6 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
       '/api/events/search?name=Jazz&venue=Blue+Note&category=Music',
       expect.any(Object),
     )
-    expect(screen.getByLabelText(/^search$/i)).toHaveValue('Jazz')
-    expect(screen.getByLabelText(/^category$/i)).toHaveValue('Music')
 
     await user.click(screen.getByRole('button', { name: /clear search/i }))
 
@@ -166,7 +170,9 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
       '/api/events/search?name=Jazz&category=Music',
       expect.any(Object),
     )
-    expect(screen.getByRole('link', { name: /explore events/i })).toHaveAttribute(
+
+    const nav = screen.getByRole('navigation', { name: /primary navigation/i })
+    expect(within(nav).getByRole('link', { name: /explore events/i })).toHaveAttribute(
       'aria-current',
       'page',
     )

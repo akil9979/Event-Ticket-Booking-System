@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { Modal } from '../../components/Modal'
 import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
+import { getCategoryImage } from '../events/categoryImages'
 import type { EventItem } from '../events/event.api'
 import {
   calculateTotalAmount,
@@ -80,8 +81,18 @@ export function BookingDialog({ event, onClose, onSuccess }: BookingDialogProps)
     }
   }
 
+  const categoryImage = getCategoryImage(event.category)
+
   return (
     <Modal labelledBy="booking-dialog-title" onClose={onClose} disableClose={submitting}>
+      <div className="-mx-6 -mt-6 mb-5 aspect-[16/6] overflow-hidden rounded-t-2xl bg-indigo-950">
+        <img
+          src={categoryImage.src}
+          alt={categoryImage.alt}
+          className="h-full w-full object-cover"
+        />
+      </div>
+
       <div className="flex items-start justify-between gap-4">
         <div>
           <span className="inline-block rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-medium text-violet-700">

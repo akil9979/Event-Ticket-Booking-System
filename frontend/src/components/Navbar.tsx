@@ -1,10 +1,36 @@
-import { Compass, LayoutDashboard, LogOut, Ticket, User } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import {
+  Compass,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  SlidersHorizontal,
+  Ticket,
+  User,
+  X,
+} from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
+import {
+  EMPTY_FILTERS,
+  hasInvalidFilterRange,
+  toFilterSearchParams,
+  type EventFilterValues,
+} from '../features/events/event.api'
+import { EventFilters } from '../features/events/EventFilters'
 import { HeaderSearchBar, type HeaderSearchHandlers } from './HeaderSearchBar'
+import { Modal } from './Modal'
+
+export type NavbarFilterHandlers = {
+  filters: EventFilterValues
+  activeCount: number
+  onApplyFilters: (nextFilters: EventFilterValues) => void
+  onClearFilters: () => void
+}
 
 type NavbarProps = {
   searchHandlers?: HeaderSearchHandlers
+  filterHandlers?: NavbarFilterHandlers
 }
 
 function getTabClasses({ isActive }: { isActive: boolean }) {
@@ -15,20 +41,62 @@ function getTabClasses({ isActive }: { isActive: boolean }) {
   }`
 }
 
-export function Navbar({ searchHandlers }: NavbarProps) {
+export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
   const navigate = useNavigate()
   const { session, logout } = useAuth()
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [draftFilters, setDraftFilters] = useState<EventFilterValues>(EMPTY_FILTERS)
+  const [filterError, setFilterError] = useState('')
 
   function handleLogout() {
     logout()
     navigate('/login')
   }
 
+  function openFilters() {
+    setDraftFilters(filterHandlers?.filters ?? EMPTY_FILTERS)
+    setFilterError('')
+    setFiltersOpen(true)
+  }
+
+  function handleFilterSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (hasInvalidFilterRange(draftFilters)) {
+      setFilterError('Check your filter ranges.')
+      return
+    }
+
+    setFilterError('')
+    setFiltersOpen(false)
+
+    if (filterHandlers) {
+      filterHandlers.onApplyFilters(draftFilters)
+      return
+    }
+
+    const params = toFilterSearchParams(draftFilters)
+    const query = params.toString()
+    navigate(`/events${query ? `?${query}` : ''}`)
+  }
+
+  function handleFilterClear() {
+    setDraftFilters(EMPTY_FILTERS)
+    setFilterError('')
+    setFiltersOpen(false)
+
+    if (filterHandlers) {
+      filterHandlers.onClearFilters()
+    }
+  }
+
+  const activeCount = filterHandlers?.activeCount ?? 0
+
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:flex-nowrap md:gap-5">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:flex-nowrap md:gap-4">
         <Link
-          to={session ? '/events' : '/login'}
+          to={session ? '/home' : '/login'}
           className="order-1 flex shrink-0 items-center gap-2 font-bold text-indigo-700"
         >
           <span className="rounded-xl bg-linear-to-br from-indigo-600 to-violet-600 p-1.5 text-white shadow-sm">
@@ -39,7 +107,24 @@ export function Navbar({ searchHandlers }: NavbarProps) {
 
         {session ? (
           <>
-            <HeaderSearchBar searchHandlers={searchHandlers} />
+            <div className="order-3 flex w-full items-center gap-2 md:order-2 md:max-w-2xl md:flex-1">
+              <HeaderSearchBar searchHandlers={searchHandlers} />
+              <button
+                type="button"
+                onClick={openFilters}
+                aria-label="Filters"
+                aria-expanded={filtersOpen}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:border-violet-300 hover:text-violet-700"
+              >
+                <SlidersHorizontal className="h-4 w-4 text-violet-600" aria-hidden="true" />
+                <span>Filters</span>
+                {activeCount > 0 && (
+                  <span className="rounded-full bg-violet-600 px-1.5 py-0.5 text-xs font-semibold text-white">
+                    {activeCount}
+                  </span>
+                )}
+              </button>
+            </div>
 
             <div className="order-2 flex shrink-0 items-center gap-2 md:order-3 sm:gap-3">
               <div
@@ -79,6 +164,11 @@ export function Navbar({ searchHandlers }: NavbarProps) {
             aria-label="Primary navigation"
             className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 sm:gap-7 sm:px-6"
           >
+            <NavLink to="/home" className={getTabClasses}>
+              <Home className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Home</span>
+            </NavLink>
+
             <NavLink to="/events" className={getTabClasses}>
               <Compass className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Explore Events</span>
@@ -97,6 +187,45 @@ export function Navbar({ searchHandlers }: NavbarProps) {
             )}
           </nav>
         </div>
+      )}
+
+      {filtersOpen && (
+        <Modal
+          labelledBy="filters-dialog-title"
+          onClose={() => setFiltersOpen(false)}
+          maxWidthClass="max-w-lg"
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 id="filters-dialog-title" className="text-lg font-bold text-slate-900">
+                Filter events
+              </h2>
+              <p className="text-sm text-slate-500">
+                Narrow down upcoming events by venue, category, date range or price.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(false)}
+              aria-label="Close filters"
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <EventFilters
+            filters={draftFilters}
+            onChange={(nextFilters) => {
+              setDraftFilters(nextFilters)
+              setFilterError('')
+            }}
+            onSubmit={handleFilterSubmit}
+            onClear={handleFilterClear}
+            error={filterError}
+            compact
+          />
+        </Modal>
       )}
     </header>
   )
