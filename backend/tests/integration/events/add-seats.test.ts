@@ -57,6 +57,32 @@ describe("POST /api/events/:id/add-seats", () => {
     await closePool();
   }, 30_000);
 
+  it("reserves capacity for confirmed bookings when adding seats", async () => {
+    const admin = await createAuthenticatedUser("ADMIN");
+    const customer = await createAuthenticatedUser("USER");
+    const event = await createFutureEvent(admin.token, 2_147_483_640);
+
+    try {
+      const user = await getPool().query<{ id: string }>("SELECT id FROM users WHERE email = $1", [customer.email]);
+      await getPool().query(
+        "INSERT INTO bookings (id, user_id, event_id, ticket_count, unit_price, total_price, status) VALUES ($1, $2, $3, $4, $5, $6, 'CONFIRMED')",
+        [randomUUID(), user.rows[0]!.id, event.id, 5, "10.00", "50.00"],
+      );
+
+      const response = await request(app)
+        .post(`/api/events/${event.id}/add-seats`)
+        .set("Authorization", `Bearer ${admin.token}`)
+        .send({ seats: 3 });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ message: "Seat capacity exceeds maximum limit" });
+    } finally {
+      await getPool().query("DELETE FROM bookings WHERE event_id = $1", [event.id]);
+      await getPool().query("DELETE FROM events WHERE id = $1", [event.id]);
+      await getPool().query("DELETE FROM users WHERE email = $1 OR email = $2", [admin.email, customer.email]);
+    }
+  }, 30_000);
+
   it("atomically adds seats for an administrator and updates updated_at", async () => {
     const admin = await createAuthenticatedUser("ADMIN");
     const event = await createFutureEvent(admin.token, 5);
