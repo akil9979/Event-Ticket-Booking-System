@@ -4,7 +4,8 @@
 
 - [x] README with architecture, setup, APIs, testing, security, and **My AI Usage**.
 - [x] Detailed report in `docs/TEST_REPORT.md`.
-- [ ] Genuine screenshots in `docs/screenshots/` (none currently exist).
+- [x] Eleven genuine desktop screenshots in `docs/screenshots/`, with reviewed paths and captions in README.
+- [ ] Genuine mobile responsive-layout and post-booking-success screenshots still need to be captured.
 - [ ] Project-author reflection in the **My AI Usage** section.
 - [ ] Original AI conversation exports in root `prompts/`, if required.
 - [x] AI co-author trailers on current documentation and nearly all implementation commits.
@@ -28,4 +29,4 @@ Do not rewrite history solely to alter attribution. Preserve this disclosure and
 
 ## Final manual pass
 
-Restore local browser access, complete the screenshot checklist in README, rerun the documented commands, confirm no secrets are tracked, and ensure the final intended worktree is clean.
+Restore local browser access, capture the remaining mobile responsive-layout and post-booking-success states, rerun the documented commands if code changes, confirm no secrets are tracked, and ensure the final intended worktree is clean.

@@ -44,7 +44,11 @@ Frontend tests mock HTTP responses and verify auth routing, event discovery/filt
 
 ## Live-browser evidence and limitation
 
-Earlier real-browser workflows covered roles, event creation, booking, seat addition, price edits, cancellation, and delete-conflict feedback. The latest browser attempt could not reach `127.0.0.1:5173`: backend/Vite reported startup, but no reachable listener was visible to either available browser surface. Therefore the latest responsive browser checklist and screenshots are pending.
+Earlier real-browser workflows covered roles, event creation, booking, seat addition, price edits, cancellation, and delete-conflict feedback. The latest browser attempt could not reach `127.0.0.1:5173`: backend/Vite reported startup, but no reachable listener was visible to either available browser surface. Therefore the latest responsive browser checklist remains pending.
+
+### Reviewed screenshot evidence
+
+Eleven genuine desktop captures were supplied and saved under `docs/screenshots/`; every referenced PNG was read successfully during this documentation update. They show the homepage, discovery and advanced filters, sign-in and registration, booking dialog, My Bookings and cancellation confirmation, and administrator dashboard/add-event/add-seats dialogs. No genuine mobile-layout or post-booking-success capture was supplied, so neither is recorded as verified.
 
 When browser access is restored, verify desktop/mobile layouts, keyboard access, dialog viewport positioning and body scroll lock, images, search/filter apply/clear behavior, booking confirmation, My Bookings cancellation, and admin CRUD actions.
 

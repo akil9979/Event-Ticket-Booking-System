@@ -66,7 +66,10 @@ event-ticket-booking-system/
 │   ├── components/
 │   ├── features/{admin,auth,bookings,events}/
 │   └── lib/
-├── docs/{TEST_REPORT.md,SUBMISSION_CHECKLIST.md}
+├── docs/
+│   ├── screenshots/
+│   ├── SUBMISSION_CHECKLIST.md
+│   └── TEST_REPORT.md
 └── README.md
 ```
 
@@ -198,7 +201,78 @@ Latest recorded results are in [docs/TEST_REPORT.md](docs/TEST_REPORT.md); they 
 
 ## Screenshots
 
-No genuine files exist in `docs/screenshots/`, so this README contains no image links. Before submission, capture real landing, discovery, search/filter, login, registration, booking dialog and success, My Bookings, admin dashboard/form, and mobile landing screenshots.
+The following are genuine desktop captures stored in `docs/screenshots/`. Each linked file was checked before this document was updated.
+
+### Homepage and event discovery
+
+<p align="center">
+  <img src="docs/screenshots/homepage-desktop.png" alt="Evently homepage with the header search, navigation, hero, and event categories" width="1000" />
+</p>
+<p align="center"><em>Homepage — the two-level navigation, category search, hero, and category discovery cards.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/event-discovery-desktop.png" alt="Event discovery page with event cards and availability states" width="1000" />
+</p>
+<p align="center"><em>Event discovery — live availability, pricing, event metadata, and administrator navigation.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/advanced-filters.png" alt="Advanced event filters dialog with search, venue, category, date, and price fields" width="760" />
+</p>
+<p align="center"><em>Advanced filters — venue, category, date range, and price-range controls.</em></p>
+
+### Authentication
+
+<p align="center">
+  <img src="docs/screenshots/login-desktop.png" alt="Evently sign-in screen" width="1000" />
+</p>
+<p align="center"><em>Sign in — account credentials form with a link to registration.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/registration-desktop.png" alt="Evently account registration screen" width="1000" />
+</p>
+<p align="center"><em>Registration — account creation form with password confirmation.</em></p>
+
+### Ticket booking experience
+
+<p align="center">
+  <img src="docs/screenshots/booking-dialog.png" alt="Booking dialog for selecting ticket quantity and confirming price" width="760" />
+</p>
+<p align="center"><em>Booking dialog — quantity controls, seat availability, calculated total, and confirmation action.</em></p>
+
+### My Bookings and cancellation
+
+<p align="center">
+  <img src="docs/screenshots/my-bookings-desktop.png" alt="My Bookings page showing confirmed reservations and cancellation controls" width="1000" />
+</p>
+<p align="center"><em>My Bookings — booking summary, status tabs, confirmed reservations, and cancellation controls.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/cancellation-confirmation.png" alt="Cancellation confirmation dialog for an Evently booking" width="760" />
+</p>
+<p align="center"><em>Cancellation confirmation — a deliberate confirmation step before a reservation is cancelled.</em></p>
+
+### Administrator event management
+
+<p align="center">
+  <img src="docs/screenshots/admin-dashboard-desktop.png" alt="Administrator event management dashboard with inventory and filters" width="1000" />
+</p>
+<p align="center"><em>Administrator dashboard — inventory summary, filters, event table, and management actions.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/admin-add-event.png" alt="Administrator add event form dialog" width="760" />
+</p>
+<p align="center"><em>Add event — event code, venue, category, date, price, and available-seat fields.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/admin-add-seats.png" alt="Administrator add seats dialog" width="760" />
+</p>
+<p align="center"><em>Add seats — a focused inventory adjustment dialog for an existing event.</em></p>
+
+### Responsive mobile experience
+
+No genuine mobile capture was supplied for this documentation update. Capture and add a mobile homepage or authenticated layout before submission; no responsive screenshot has been fabricated or substituted here.
+
+> A post-booking success-state capture is also still needed. The booking dialog above documents the real booking flow up to confirmation.
 
 ## My AI Usage
 
