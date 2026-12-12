@@ -33,7 +33,25 @@ export function createNewEvent(
 export function getUpcomingEvents() {
   return listUpcomingEvents();
 }
-export function updateExistingEvent(id: string, eventCode: string, name: string, venue: string, category: string, startsAt: string, ticketPrice: string) { return updateEvent(id, eventCode.toUpperCase(), name, venue, category, startsAt, ticketPrice); }
+export function updateExistingEvent(
+  id: string,
+  eventCode: string,
+  name: string,
+  venue: string,
+  category: string,
+  startsAt: string,
+  ticketPrice: string,
+) {
+  return updateEvent(
+    id,
+    eventCode.toUpperCase(),
+    name,
+    venue,
+    category,
+    startsAt,
+    ticketPrice,
+  );
+}
 
 export function searchUpcomingEvents(filters: EventSearch) {
   return searchEvents(filters);

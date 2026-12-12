@@ -2,15 +2,32 @@ import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import { bookEvent, cancelEventBooking, getMyBookings } from "./booking.service.js";
 
+const bookingSchema = z.object({
+  tickets: z.number().int().min(1).max(2_147_483_647),
+});
+
 export async function cancel(request: Request, response: Response, next: NextFunction) {
   const bookingId = z.string().uuid().safeParse(request.params.id);
-  if (!bookingId.success) return response.status(400).json({ message: "Invalid booking ID" });
+
+  if (!bookingId.success) {
+    return response.status(400).json({ message: "Invalid booking ID" });
+  }
+
   try {
     const result = await cancelEventBooking(request.user!.id, bookingId.data);
-    if (result.status === "not_found") return response.status(404).json({ message: "Booking not found" });
-    if (result.status === "not_cancellable") return response.status(409).json({ message: "Booking cannot be cancelled" });
+
+    if (result.status === "not_found") {
+      return response.status(404).json({ message: "Booking not found" });
+    }
+
+    if (result.status === "not_cancellable") {
+      return response.status(409).json({ message: "Booking cannot be cancelled" });
+    }
+
     return response.status(200).json(result.booking);
-  } catch (error) { next(error); }
+  } catch (error) {
+    next(error);
+  }
 }
 
 export async function listMine(request: Request, response: Response, next: NextFunction) {
@@ -20,10 +37,6 @@ export async function listMine(request: Request, response: Response, next: NextF
     next(error);
   }
 }
-
-const bookingSchema = z.object({
-  tickets: z.number().int().min(1).max(2_147_483_647),
-});
 
 export async function create(request: Request, response: Response, next: NextFunction) {
   const eventId = z.string().uuid().safeParse(request.params.id);
