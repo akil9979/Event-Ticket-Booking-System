@@ -213,7 +213,7 @@ describe('Ticket booking workflow', () => {
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({ Authorization: `Bearer ${token}` }),
-        body: JSON.stringify({ ticketQuantity: 2 }),
+        body: JSON.stringify({ tickets: 2 }),
       }),
     )
 

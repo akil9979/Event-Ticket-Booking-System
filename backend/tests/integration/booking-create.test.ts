@@ -34,6 +34,30 @@ async function cleanUp(event: Event | undefined, users: User[]) {
 describe("POST /api/events/:id/book", () => {
   afterAll(async () => { await closePool(); }, 30_000);
 
+  it("accepts the canonical { tickets } request payload", async () => {
+    const admin = await createUser("ADMIN");
+    const customer = await createUser();
+    const event = await createEvent(admin, 5);
+    try {
+      const response = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set("Authorization", `Bearer ${customer.token}`)
+        .send({ tickets: 2 });
+
+      expect(response.status).toBe(201);
+      expect(response.body).toMatchObject({
+        id: expect.any(String),
+        eventId: event.id,
+        ticketQuantity: 2,
+        unitPrice: "12.50",
+        totalPrice: "25.00",
+        status: "CONFIRMED",
+      });
+    } finally {
+      await cleanUp(event, [admin, customer]);
+    }
+  }, 30_000);
+
   it("creates a confirmed booking, persists prices, and reduces seats", async () => {
     const admin = await createUser("ADMIN");
     const customer = await createUser();
