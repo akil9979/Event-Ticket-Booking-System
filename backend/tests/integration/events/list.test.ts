@@ -93,3 +93,32 @@ describe("GET /api/events", () => {
     expect(response.body).toEqual({ message: "Unauthorized" });
   });
 });
+
+describe("GET /api/events/featured", () => {
+  afterAll(async () => {
+    await getPool().query("DELETE FROM events WHERE event_code LIKE $1", ["FEATURED-%"]);
+    await closePool();
+  }, 30_000);
+
+  it("returns up to four upcoming non-deleted events without authentication", async () => {
+    const now = Date.now();
+    const codes = [1, 2, 3, 4, 5].map((n) => `FEATURED-${n}-${randomUUID()}`.toUpperCase());
+    const pastCode = `FEATURED-PAST-${randomUUID()}`.toUpperCase();
+    const deletedCode = `FEATURED-DEL-${randomUUID()}`.toUpperCase();
+
+    for (let i = 0; i < codes.length; i += 1) {
+      await insertEvent(codes[i], new Date(now + (i + 1) * 3_600_000));
+    }
+    await insertEvent(pastCode, new Date(now - 3_600_000));
+    await insertEvent(deletedCode, new Date(now + 1_800_000), 10, new Date());
+
+    const response = await request(app).get("/api/events/featured");
+
+    expect(response.status).toBe(200);
+    expect(response.body.length).toBeLessThanOrEqual(4);
+    const returnedCodes = response.body.map((event: { eventCode: string }) => event.eventCode);
+    expect(returnedCodes).toEqual(codes.slice(0, 4));
+    expect(returnedCodes).not.toContain(pastCode);
+    expect(returnedCodes).not.toContain(deletedCode);
+  }, 30_000);
+});
