@@ -33,6 +33,11 @@ export type BookingResult =
   | { status: "event_not_available" }
   | { status: "insufficient_seats" };
 
+export type CancellationResult =
+  | { status: "cancelled"; booking: Booking & { cancelledAt: string } }
+  | { status: "not_found" }
+  | { status: "not_cancellable" };
+
 type BookingHistoryRow = BookingRow & {
   cancelled_at: Date | null;
   event_name: string;
@@ -103,4 +108,44 @@ export async function createBooking(
   );
 
   return { status: "created", booking: toBooking(booking.rows[0]!) };
+}
+
+export async function cancelBooking(
+  client: PoolClient,
+  bookingId: string,
+  userId: string,
+): Promise<CancellationResult> {
+  const reference = await client.query<{ event_id: string }>(
+    "SELECT event_id FROM bookings WHERE id = $1",
+    [bookingId],
+  );
+  const eventId = reference.rows[0]?.event_id;
+  if (!eventId) return { status: "not_found" };
+
+  const event = await client.query<EventRow>(
+    "SELECT available_seats FROM events WHERE id = $1 FOR UPDATE",
+    [eventId],
+  );
+  if (!event.rows[0]) return { status: "not_found" };
+
+  const booking = await client.query<BookingRow>(
+    "SELECT id, user_id, event_id, ticket_count, unit_price::TEXT, total_price::TEXT, status, booked_at FROM bookings WHERE id = $1 AND user_id = $2 AND event_id = $3 FOR UPDATE",
+    [bookingId, userId, eventId],
+  );
+  const lockedBooking = booking.rows[0];
+  if (!lockedBooking) return { status: "not_found" };
+
+  const activeEvent = await client.query<{ starts_at: Date }>("SELECT starts_at FROM events WHERE id = $1", [eventId]);
+  if (lockedBooking.status !== "CONFIRMED" || activeEvent.rows[0]!.starts_at <= new Date()) {
+    return { status: "not_cancellable" };
+  }
+  if (event.rows[0].available_seats > 2_147_483_647 - lockedBooking.ticket_count) return { status: "not_cancellable" };
+
+  const updated = await client.query<BookingRow & { cancelled_at: Date }>(
+    "UPDATE bookings SET status = 'CANCELLED', cancelled_at = NOW() WHERE id = $1 RETURNING id, user_id, event_id, ticket_count, unit_price::TEXT, total_price::TEXT, status, booked_at, cancelled_at",
+    [bookingId],
+  );
+  await client.query("UPDATE events SET available_seats = available_seats + $2, updated_at = NOW() WHERE id = $1", [eventId, lockedBooking.ticket_count]);
+
+  return { status: "cancelled", booking: { ...toBooking(updated.rows[0]!), cancelledAt: updated.rows[0]!.cancelled_at.toISOString() } };
 }
