@@ -96,7 +96,7 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
     <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:flex-nowrap md:gap-4">
         <Link
-          to={session ? '/home' : '/login'}
+          to={session ? '/home' : '/'}
           className="order-1 flex shrink-0 items-center gap-2 font-bold text-slate-900"
         >
           <span className="rounded-xl bg-violet-700 p-1.5 text-white shadow-2xs">
@@ -149,13 +149,21 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
             </div>
           </>
         ) : (
-          <Link
-            to="/login"
-            className="order-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-semibold text-slate-800 shadow-2xs transition hover:border-violet-300 hover:text-violet-700"
-          >
-            <User className="h-4 w-4 text-slate-600" aria-hidden="true" />
-            <span>Sign in</span>
-          </Link>
+          <div className="order-2 flex items-center gap-2">
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-sm font-semibold text-slate-800 shadow-2xs transition hover:border-violet-300 hover:text-violet-700"
+            >
+              <User className="h-4 w-4 text-slate-600" aria-hidden="true" />
+              <span>Sign in</span>
+            </Link>
+            <Link
+              to="/register"
+              className="inline-flex items-center rounded-full bg-violet-700 px-4 py-1.5 text-sm font-semibold text-white shadow-2xs transition hover:bg-violet-800"
+            >
+              <span>Create account</span>
+            </Link>
+          </div>
         )}
       </div>
 

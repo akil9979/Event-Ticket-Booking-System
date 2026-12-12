@@ -9,7 +9,7 @@ export function Footer() {
     <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
         <div>
-          <Link to={session ? '/home' : '/login'} className="inline-flex items-center gap-2 font-bold text-white">
+          <Link to={session ? '/home' : '/'} className="inline-flex items-center gap-2 font-bold text-white">
             <span className="rounded-xl bg-linear-to-br from-indigo-600 to-violet-600 p-1.5 text-white">
               <Ticket className="h-4 w-4" aria-hidden="true" />
             </span>
