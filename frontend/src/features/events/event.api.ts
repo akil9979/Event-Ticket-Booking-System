@@ -2,6 +2,7 @@ import { api } from '../../lib/api'
 
 export type EventItem = {
   id: string
+  eventCode?: string
   name: string
   venue: string
   category: string

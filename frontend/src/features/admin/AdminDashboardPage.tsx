@@ -1,0 +1,25 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Navbar } from '../../components/Navbar'
+import { ApiError } from '../../lib/api'
+import { useAuth } from '../auth/AuthContext'
+import { fetchEvents } from '../events/event.api'
+import { AddSeatsDialog } from './AddSeatsDialog'
+import { addSeats, createEvent, deleteEvent, updateEvent, type EventPayload } from './admin.api'
+import { DeleteEventDialog } from './DeleteEventDialog'
+import { EventFormDialog } from './EventFormDialog'
+import { EventManagementTable } from './EventManagementTable'
+import type { EventItem } from '../events/event.api'
+
+export function AdminDashboardPage() {
+  const { session, logout } = useAuth(); const navigate = useNavigate()
+  const [events, setEvents] = useState<EventItem[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [notice, setNotice] = useState('')
+  const [formEvent, setFormEvent] = useState<EventItem | null | undefined>(undefined); const [seatsEvent, setSeatsEvent] = useState<EventItem | null>(null); const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null)
+  async function load() { if (!session) return; setLoading(true); try { setEvents(await fetchEvents(session.token)); setError('') } catch (err) { if (err instanceof ApiError && (err.status === 401 || err.status === 403)) { logout(); navigate('/login'); return } setError((err as Error).message) } finally { setLoading(false) } }
+  useEffect(() => { void load() }, [])
+  async function save(payload: EventPayload) { if (!session) return; if (formEvent) await updateEvent(session.token, formEvent.id, payload); else await createEvent(session.token, payload); setFormEvent(undefined); setNotice(formEvent ? 'Event updated successfully.' : 'Event created successfully.'); await load() }
+  async function saveSeats(seats: number) { if (!session || !seatsEvent) return; await addSeats(session.token, seatsEvent.id, seats); setSeatsEvent(null); setNotice('Seats added successfully.'); await load() }
+  async function remove() { if (!session || !deleteTarget) return; await deleteEvent(session.token, deleteTarget.id); setDeleteTarget(null); setNotice('Event deleted successfully.'); await load() }
+  const soldOut = events.filter((event) => event.availableSeats === 0).length; const seats = events.reduce((total, event) => total + event.availableSeats, 0)
+  return <main className="min-h-screen bg-slate-50"><Navbar /><section className="mx-auto max-w-7xl p-6"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><h1 className="text-3xl font-bold text-slate-900">Event Management</h1><p className="mt-2 text-slate-600">Manage upcoming events, pricing and seat availability.</p></div><button type="button" onClick={() => setFormEvent(null)} className="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white">Add Event</button></div><div className="mt-6 grid gap-3 sm:grid-cols-3"><div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">Upcoming events</p><p className="text-2xl font-bold">{events.length}</p></div><div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">Available seats</p><p className="text-2xl font-bold">{seats}</p></div><div className="rounded-2xl bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">Sold-out events</p><p className="text-2xl font-bold">{soldOut}</p></div></div>{notice && <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-3 text-emerald-800">{notice}</p>}{loading ? <p className="p-10 text-center">Loading events…</p> : error ? <div role="alert" className="mt-6 text-rose-700">{error}<button onClick={() => void load()} className="ml-3 underline">Retry</button></div> : events.length === 0 ? <p className="p-10 text-center text-slate-600">No upcoming events to manage.</p> : <EventManagementTable events={events} onEdit={setFormEvent} onSeats={setSeatsEvent} onDelete={setDeleteTarget} />}</section>{formEvent !== undefined && <EventFormDialog event={formEvent} onClose={() => setFormEvent(undefined)} onSave={save} />}{seatsEvent && <AddSeatsDialog event={seatsEvent} onClose={() => setSeatsEvent(null)} onSave={saveSeats} />}{deleteTarget && <DeleteEventDialog event={deleteTarget} onClose={() => setDeleteTarget(null)} onDelete={remove} />}</main>
+}

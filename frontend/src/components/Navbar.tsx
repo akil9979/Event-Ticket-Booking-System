@@ -25,6 +25,16 @@ export function Navbar() {
           >
             My Bookings
           </NavLink>
+          {session.user.role === 'ADMIN' && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) =>
+                `text-sm font-medium ${isActive ? 'text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`
+              }
+            >
+              Admin Dashboard
+            </NavLink>
+          )}
           <span>{session.user.name}</span>
           <button
             type="button"

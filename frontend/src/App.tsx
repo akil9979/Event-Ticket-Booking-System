@@ -1,10 +1,12 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { AdminRoute } from './components/AdminRoute'
 import { AuthProvider, useAuth } from './features/auth/AuthContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { EventsPage } from './features/events/EventsPage'
 import { MyBookingsPage } from './features/bookings/MyBookingsPage'
+import { AdminDashboardPage } from './features/admin/AdminDashboardPage'
 
 function FallbackRedirect() {
   const { session } = useAuth()
@@ -32,6 +34,14 @@ export default function App() {
               <ProtectedRoute>
                 <MyBookingsPage />
               </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminDashboardPage />
+              </AdminRoute>
             }
           />
           <Route path="*" element={<FallbackRedirect />} />

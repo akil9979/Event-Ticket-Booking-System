@@ -1,0 +1,27 @@
+import { useState, type FormEvent } from 'react'
+import type { EventItem } from '../events/event.api'
+
+type Props = { event: EventItem | null; onClose: () => void; onSave: (payload: { eventCode: string; name: string; venue: string; category: string; startsAt: string; ticketPrice: string; availableSeats?: number }) => Promise<void> }
+
+function localDateTime(value?: string) {
+  return value ? new Date(value).toISOString().slice(0, 16) : ''
+}
+
+export function EventFormDialog({ event, onClose, onSave }: Props) {
+  const [values, setValues] = useState({ eventCode: event?.eventCode ?? '', name: event?.name ?? '', venue: event?.venue ?? '', category: event?.category ?? '', startsAt: localDateTime(event?.startsAt), ticketPrice: event?.ticketPrice ?? '', availableSeats: event ? '' : '' })
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const editing = Boolean(event)
+
+  function change(name: keyof typeof values, value: string) { setValues({ ...values, [name]: value }); setError('') }
+  async function submit(formEvent: FormEvent) {
+    formEvent.preventDefault()
+    if (!values.eventCode || !values.name || !values.venue || !values.category || !values.startsAt || !values.ticketPrice || (!editing && values.availableSeats === '')) { setError('All required fields must be completed.'); return }
+    const seats = Number(values.availableSeats)
+    if (!editing && (!Number.isInteger(seats) || seats < 0)) { setError('Available seats must be a whole number of zero or more.'); return }
+    if (Number(values.ticketPrice) < 0) { setError('Ticket price cannot be negative.'); return }
+    setSaving(true)
+    try { await onSave({ eventCode: values.eventCode, name: values.name, venue: values.venue, category: values.category, startsAt: new Date(values.startsAt).toISOString(), ticketPrice: values.ticketPrice, ...(!editing ? { availableSeats: seats } : {}) }) } catch (err) { setError((err as Error).message); setSaving(false) }
+  }
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"><form role="dialog" aria-modal="true" aria-labelledby="event-form-title" onSubmit={submit} className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl"><h2 id="event-form-title" className="text-xl font-bold">{editing ? 'Edit Event' : 'Add Event'}</h2><div className="mt-5 grid gap-3 sm:grid-cols-2">{([['eventCode', 'Event code', 'text'], ['name', 'Event name', 'text'], ['venue', 'Venue', 'text'], ['category', 'Category', 'text'], ['startsAt', 'Event date and time', 'datetime-local'], ['ticketPrice', 'Ticket price', 'number']] as const).map(([key, label, type]) => <label key={key} className="text-sm font-medium text-slate-700">{label}<input aria-label={label} type={type} value={values[key]} onChange={(e) => change(key, e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2" /></label>)}{!editing && <label className="text-sm font-medium text-slate-700">Available seats<input aria-label="Available seats" type="number" value={values.availableSeats} onChange={(e) => change('availableSeats', e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 p-2" /></label>}</div>{error && <p role="alert" className="mt-4 text-sm text-rose-700">{error}</p>}<div className="mt-6 flex justify-end gap-2"><button type="button" disabled={saving} onClick={onClose} className="rounded-xl border px-4 py-2">Cancel</button><button type="submit" disabled={saving} className="rounded-xl bg-indigo-600 px-4 py-2 font-semibold text-white">{saving ? 'Saving…' : 'Save Event'}</button></div></form></div>
+}
