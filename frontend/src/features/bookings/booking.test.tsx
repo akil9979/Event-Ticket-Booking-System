@@ -288,4 +288,28 @@ describe('Ticket booking workflow', () => {
     })
     expect(sessionStorage.getItem('event-session')).toBeNull()
   })
+
+  it('portals dialog to document.body, locks body scroll, and restores overflow and focus on close', async () => {
+    seedSession()
+    document.body.style.overflow = 'auto'
+    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([upcomingEvent]))
+    const user = userEvent.setup()
+
+    render(<App />)
+
+    const bookButton = await screen.findByRole('button', { name: /book tickets/i })
+    await user.click(bookButton)
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.closest('main')).toBeNull()
+    expect(document.body.contains(dialog)).toBe(true)
+    expect(document.body.style.overflow).toBe('hidden')
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(document.body.style.overflow).toBe('auto')
+    expect(bookButton).toHaveFocus()
+    document.body.style.overflow = ''
+  })
 })

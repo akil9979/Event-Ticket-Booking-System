@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Modal } from '../../components/Modal'
 import type { EventItem } from '../events/event.api'
 import type { EventPayload } from './admin.api'
 
@@ -43,16 +44,7 @@ export function EventFormDialog({ event, onClose, onSave }: EventFormDialogProps
 
   useEffect(() => {
     firstInputRef.current?.focus()
-
-    function handleKeyDown(keyboardEvent: KeyboardEvent) {
-      if (keyboardEvent.key === 'Escape' && !saving) {
-        onClose()
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose, saving])
+  }, [])
 
   function change(name: keyof typeof values, value: string) {
     setValues({ ...values, [name]: value })
@@ -105,14 +97,13 @@ export function EventFormDialog({ event, onClose, onSave }: EventFormDialogProps
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="event-form-title"
-        onSubmit={submit}
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
-      >
+    <Modal
+      labelledBy="event-form-title"
+      onClose={onClose}
+      disableClose={saving}
+      maxWidthClass="max-w-2xl"
+    >
+      <form onSubmit={submit}>
         <h2 id="event-form-title" className="text-xl font-bold">
           {editing ? 'Edit Event' : 'Add Event'}
         </h2>
@@ -169,6 +160,6 @@ export function EventFormDialog({ event, onClose, onSave }: EventFormDialogProps
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   )
 }
