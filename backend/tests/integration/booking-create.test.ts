@@ -63,7 +63,7 @@ describe("POST /api/events/:id/book", () => {
     const customer = await createUser();
     const event = await createEvent(admin, 5);
     try {
-      const response = await request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ ticketQuantity: 2 });
+      const response = await request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ tickets: 2 });
       expect(response.status).toBe(201);
       expect(response.body).toMatchObject({ id: expect.any(String), eventId: event.id, ticketQuantity: 2, unitPrice: "12.50", totalPrice: "25.00", status: "CONFIRMED", bookedAt: expect.any(String) });
       const booking = await getPool().query<{ event_id: string; ticket_count: number; unit_price: string; total_price: string; status: string }>("SELECT event_id, ticket_count, unit_price::TEXT, total_price::TEXT, status FROM bookings WHERE id = $1", [response.body.id]);
@@ -73,7 +73,7 @@ describe("POST /api/events/:id/book", () => {
     } finally { await cleanUp(event, [admin, customer]); }
   }, 30_000);
 
-  it.each([["zero", { ticketQuantity: 0 }], ["negative", { ticketQuantity: -1 }], ["decimal", { ticketQuantity: 1.5 }], ["string", { ticketQuantity: "2" }], ["missing", {}]])("rejects invalid ticket quantities (%s)", async (_label, body) => {
+  it.each([["zero", { tickets: 0 }], ["negative", { tickets: -1 }], ["decimal", { tickets: 1.5 }], ["string", { tickets: "2" }], ["missing", {}]])("rejects invalid ticket quantities (%s)", async (_label, body) => {
     const customer = await createUser();
     try {
       const response = await request(app).post(`/api/events/${randomUUID()}/book`).set("Authorization", `Bearer ${customer.token}`).send(body);
@@ -83,7 +83,7 @@ describe("POST /api/events/:id/book", () => {
   }, 30_000);
 
   it("requires authentication and rejects unavailable events", async () => {
-    const unauthenticated = await request(app).post(`/api/events/${randomUUID()}/book`).send({ ticketQuantity: 1 });
+    const unauthenticated = await request(app).post(`/api/events/${randomUUID()}/book`).send({ tickets: 1 });
     const admin = await createUser("ADMIN");
     const customer = await createUser();
     const deleted = await createEvent(admin);
@@ -93,7 +93,7 @@ describe("POST /api/events/:id/book", () => {
       await getPool().query("UPDATE events SET starts_at = NOW() - INTERVAL '1 hour' WHERE id = $1", [past.id]);
       expect(unauthenticated.status).toBe(401);
       for (const id of [randomUUID(), deleted.id, past.id]) {
-        const response = await request(app).post(`/api/events/${id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ ticketQuantity: 1 });
+        const response = await request(app).post(`/api/events/${id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ tickets: 1 });
         expect(response.status).toBe(404);
         expect(response.body).toEqual({ message: "Event not available" });
       }
@@ -103,7 +103,7 @@ describe("POST /api/events/:id/book", () => {
   it("preserves seats and bookings when capacity is insufficient", async () => {
     const admin = await createUser("ADMIN"); const customer = await createUser(); const event = await createEvent(admin, 1);
     try {
-      const response = await request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ ticketQuantity: 2 });
+      const response = await request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ tickets: 2 });
       expect(response.status).toBe(409); expect(response.body).toEqual({ message: "Insufficient available seats" });
       const seats = await getPool().query<{ available_seats: number }>("SELECT available_seats FROM events WHERE id = $1", [event.id]);
       const bookings = await getPool().query("SELECT id FROM bookings WHERE event_id = $1", [event.id]);
@@ -114,7 +114,7 @@ describe("POST /api/events/:id/book", () => {
   it("prevents concurrent overbooking", async () => {
     const admin = await createUser("ADMIN"); const firstCustomer = await createUser(); const secondCustomer = await createUser(); const event = await createEvent(admin, 3);
     try {
-      const responses = await Promise.all([firstCustomer, secondCustomer].map((customer) => request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ ticketQuantity: 2 })));
+      const responses = await Promise.all([firstCustomer, secondCustomer].map((customer) => request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ tickets: 2 })));
       expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
       const seats = await getPool().query<{ available_seats: number }>("SELECT available_seats FROM events WHERE id = $1", [event.id]);
       const bookings = await getPool().query<{ ticket_count: number }>("SELECT ticket_count FROM bookings WHERE event_id = $1", [event.id]);
@@ -127,7 +127,7 @@ describe("POST /api/events/:id/book", () => {
     try {
       await getPool().query("CREATE FUNCTION reject_booking_for_test() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'booking persistence failed'; END; $$ LANGUAGE plpgsql");
       await getPool().query("CREATE TRIGGER reject_booking_for_test BEFORE INSERT ON bookings FOR EACH ROW EXECUTE FUNCTION reject_booking_for_test()");
-      const response = await request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ ticketQuantity: 2 });
+      const response = await request(app).post(`/api/events/${event.id}/book`).set("Authorization", `Bearer ${customer.token}`).send({ tickets: 2 });
       expect(response.status).toBe(500);
       const seats = await getPool().query<{ available_seats: number }>("SELECT available_seats FROM events WHERE id = $1", [event.id]); const bookings = await getPool().query("SELECT id FROM bookings WHERE event_id = $1", [event.id]);
       expect(seats.rows[0]?.available_seats).toBe(5); expect(bookings.rows).toHaveLength(0);

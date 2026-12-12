@@ -11,12 +11,12 @@ export type BookingResponse = {
   bookedAt: string
 }
 
-export function createBooking(token: string, eventId: string, ticketQuantity: number) {
+export function createBooking(token: string, eventId: string, tickets: number) {
   return api<BookingResponse>(
     `/events/${eventId}/book`,
     {
       method: 'POST',
-      body: JSON.stringify({ ticketQuantity }),
+      body: JSON.stringify({ tickets }),
     },
     token,
   )

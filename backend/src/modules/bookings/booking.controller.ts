@@ -22,7 +22,7 @@ export async function listMine(request: Request, response: Response, next: NextF
 }
 
 const bookingSchema = z.object({
-  ticketQuantity: z.number().int().min(1).max(2_147_483_647),
+  tickets: z.number().int().min(1).max(2_147_483_647),
 });
 
 export async function create(request: Request, response: Response, next: NextFunction) {
@@ -34,7 +34,7 @@ export async function create(request: Request, response: Response, next: NextFun
   }
 
   try {
-    const result = await bookEvent(request.user!.id, eventId.data, booking.data.ticketQuantity);
+    const result = await bookEvent(request.user!.id, eventId.data, booking.data.tickets);
 
     if (result.status === "event_not_available") {
       return response.status(404).json({ message: "Event not available" });

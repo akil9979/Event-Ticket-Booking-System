@@ -68,7 +68,7 @@ describe("DELETE /api/events/:id", () => {
       const booking = await request(app)
         .post(`/api/events/${event.id}/book`)
         .set("Authorization", `Bearer ${customer.token}`)
-        .send({ ticketQuantity: 1 });
+        .send({ tickets: 1 });
 
       expect(booking.status).toBe(201);
 
