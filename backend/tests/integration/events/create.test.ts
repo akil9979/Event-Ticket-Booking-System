@@ -14,6 +14,7 @@ describe("POST /api/events", () => {
     const email = `event-admin-${randomUUID()}@example.com`;
     const password = "StrongPassword123!";
     const eventCode = `EVENT-${randomUUID()}`;
+    const normalizedEventCode = eventCode.toUpperCase();
     const startsAt = new Date(Date.now() + 86_400_000).toISOString();
     const event = {
       eventCode,
@@ -41,16 +42,16 @@ describe("POST /api/events", () => {
         .send(event);
 
       expect(response.status).toBe(201);
-      expect(response.body).toEqual({ id: expect.any(String), ...event });
+      expect(response.body).toEqual({ id: expect.any(String), ...event, eventCode: normalizedEventCode });
 
       const { rows } = await getPool().query(
         "SELECT id, event_code, name, venue, category, starts_at, ticket_price::TEXT, available_seats FROM events WHERE event_code = $1",
-        [eventCode],
+        [normalizedEventCode],
       );
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({
         id: response.body.id,
-        event_code: eventCode,
+        event_code: normalizedEventCode,
         name: event.name,
         venue: event.venue,
         category: event.category,
@@ -59,7 +60,7 @@ describe("POST /api/events", () => {
       });
       expect(rows[0].starts_at.toISOString()).toBe(startsAt);
     } finally {
-      await getPool().query("DELETE FROM events WHERE event_code = $1", [eventCode]);
+      await getPool().query("DELETE FROM events WHERE event_code = $1", [normalizedEventCode]);
       await getPool().query("DELETE FROM users WHERE email = $1", [email]);
     }
   }, 30_000);

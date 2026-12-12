@@ -1,0 +1,44 @@
+import type { NextFunction, Request, Response } from "express";
+import { z } from "zod";
+import { createNewEvent } from "./event.service.js";
+
+const eventSchema = z.object({
+  eventCode: z.string().trim().min(1).max(50),
+  name: z.string().trim().min(1).max(150),
+  venue: z.string().trim().min(1).max(255),
+  category: z.string().trim().min(1).max(50),
+  startsAt: z
+    .string()
+    .datetime({ offset: true })
+    .refine((value) => new Date(value) > new Date()),
+  ticketPrice: z.string().regex(/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/),
+  availableSeats: z.number().int().min(0).max(2_147_483_647),
+});
+
+export async function create(request: Request, response: Response, next: NextFunction) {
+  const event = eventSchema.safeParse(request.body);
+
+  if (!event.success) {
+    return response.status(400).json({ message: "Invalid event data" });
+  }
+
+  try {
+    const created = await createNewEvent(
+      event.data.eventCode,
+      event.data.name,
+      event.data.venue,
+      event.data.category,
+      event.data.startsAt,
+      event.data.ticketPrice,
+      event.data.availableSeats,
+    );
+
+    if (!created) {
+      return response.status(409).json({ message: "Event code already exists" });
+    }
+
+    return response.status(201).json(created);
+  } catch (error) {
+    next(error);
+  }
+}
