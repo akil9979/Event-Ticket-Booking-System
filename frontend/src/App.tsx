@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-import { LogOut, Search, Ticket } from 'lucide-react'
+import { LogOut, Ticket } from 'lucide-react'
 import { api } from './lib/api'
 
 type User={id:string;name:string;email:string;role:'USER'|'ADMIN'}
