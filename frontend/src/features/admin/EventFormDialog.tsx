@@ -4,7 +4,12 @@ import type { EventItem } from '../events/event.api'
 type Props = { event: EventItem | null; onClose: () => void; onSave: (payload: { eventCode: string; name: string; venue: string; category: string; startsAt: string; ticketPrice: string; availableSeats?: number }) => Promise<void> }
 
 function localDateTime(value?: string) {
-  return value ? new Date(value).toISOString().slice(0, 16) : ''
+  if (!value) return ''
+
+  const date = new Date(value)
+  const twoDigits = (number: number) => String(number).padStart(2, '0')
+
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`
 }
 
 export function EventFormDialog({ event, onClose, onSave }: Props) {

@@ -113,6 +113,32 @@ describe('Administrator event management', () => {
     expect(fetchSpy).toHaveBeenNthCalledWith(2, `/api/events/${event.id}/add-seats`, expect.objectContaining({ method: 'POST', body: JSON.stringify({ seats: 5 }) }))
   })
 
+  it('preserves the event start time when editing only the ticket price', async () => {
+    seedSession()
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response([event]))
+      .mockReturnValueOnce(response({ ...event, ticketPrice: '600.00' }))
+      .mockReturnValueOnce(response([{ ...event, ticketPrice: '600.00' }]))
+    const user = userEvent.setup()
+    render(<App />)
+
+    await screen.findByText('MUSIC-2027')
+    await user.click(screen.getByRole('button', { name: /edit music festival/i }))
+    const dialog = screen.getByRole('dialog')
+    await user.clear(within(dialog).getByLabelText(/ticket price/i))
+    await user.type(within(dialog).getByLabelText(/ticket price/i), '600')
+    await user.click(within(dialog).getByRole('button', { name: /save event/i }))
+
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      `/api/events/${event.id}`,
+      expect.objectContaining({
+        method: 'PUT',
+        body: expect.stringContaining('"startsAt":"2027-05-10T18:30:00.000Z"'),
+      }),
+    )
+  })
+
   it('requires delete confirmation and reports deletion conflicts', async () => {
     seedSession()
     vi.spyOn(globalThis, 'fetch')
