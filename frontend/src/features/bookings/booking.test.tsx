@@ -122,7 +122,7 @@ describe('Ticket booking workflow', () => {
     expect(within(dialog).getByText('Blue Note Arena')).toBeInTheDocument()
     expect(within(dialog).getByText(/6 seats available/i)).toBeInTheDocument()
     expect(within(dialog).getByLabelText(/ticket quantity/i)).toHaveValue(1)
-    expect(within(dialog).getByText('₹12.34')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('₹12.34')).toHaveLength(2)
 
     const increaseButton = within(dialog).getByRole('button', { name: /increase quantity/i })
     const decreaseButton = within(dialog).getByRole('button', { name: /decrease quantity/i })
