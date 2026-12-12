@@ -5,9 +5,22 @@ let pool: Pool | undefined;
 
 export function getPool(): Pool {
   if (!pool) {
+    const isTest = process.env.NODE_ENV === "test";
     pool = new Pool({
       connectionString: getDatabaseUrl(),
       ssl: { rejectUnauthorized: true },
+      ...(isTest
+        ? {}
+        : {
+            max: 10,
+            idleTimeoutMillis: 300_000,
+            keepAlive: true,
+            keepAliveInitialDelayMillis: 10_000,
+          }),
+    });
+
+    pool.on("error", (error) => {
+      console.error("Unexpected database pool error", error);
     });
   }
 
