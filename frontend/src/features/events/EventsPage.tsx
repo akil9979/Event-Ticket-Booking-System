@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Navbar } from '../../components/Navbar'
+import { ApiError } from '../../lib/api'
 import { useAuth } from '../auth/AuthContext'
 import {
   EMPTY_FILTERS,
@@ -28,32 +29,44 @@ export function EventsPage() {
   const [filters, setFilters] = useState<EventFilterValues>(EMPTY_FILTERS)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const requestIdRef = useRef(0)
 
   async function load(activeFilters?: EventFilterValues) {
     if (!session) return
 
+    abortControllerRef.current?.abort()
+    const controller = new AbortController()
+    abortControllerRef.current = controller
+    const requestId = ++requestIdRef.current
+
     setLoading(true)
     try {
       const data = activeFilters
-        ? await searchEvents(session.token, activeFilters)
-        : await fetchEvents(session.token)
+        ? await searchEvents(session.token, activeFilters, controller.signal)
+        : await fetchEvents(session.token, controller.signal)
+
+      if (controller.signal.aborted || requestId !== requestIdRef.current) return
       setEvents(data)
       setError('')
     } catch (err) {
-      const message = (err as Error).message
-      if (message === 'Unauthorized') {
+      if (controller.signal.aborted || requestId !== requestIdRef.current) return
+      if (err instanceof ApiError && err.status === 401) {
         logout()
         navigate('/login')
       } else {
-        setError(message)
+        setError((err as Error).message)
       }
     } finally {
-      setLoading(false)
+      if (!controller.signal.aborted && requestId === requestIdRef.current) {
+        setLoading(false)
+      }
     }
   }
 
   useEffect(() => {
     void load()
+    return () => abortControllerRef.current?.abort()
   }, [])
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {

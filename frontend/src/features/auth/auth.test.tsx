@@ -159,4 +159,31 @@ describe('Authentication regression tests', () => {
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
     expect(sessionStorage.getItem('event-session')).toBeNull()
   })
+
+  it('rejects and clears an expired JWT session on startup', () => {
+    const expiredToken = makeToken(-60)
+    sessionStorage.setItem(
+      'event-session',
+      JSON.stringify({
+        token: expiredToken,
+        user: { id: 'u-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'USER' },
+      }),
+    )
+    window.history.pushState({}, '', '/events')
+
+    render(<App />)
+
+    expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
+    expect(sessionStorage.getItem('event-session')).toBeNull()
+  })
+
+  it('rejects and clears malformed session data in sessionStorage', () => {
+    sessionStorage.setItem('event-session', JSON.stringify({ token: 'not-a-jwt' }))
+    window.history.pushState({}, '', '/events')
+
+    render(<App />)
+
+    expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
+    expect(sessionStorage.getItem('event-session')).toBeNull()
+  })
 })

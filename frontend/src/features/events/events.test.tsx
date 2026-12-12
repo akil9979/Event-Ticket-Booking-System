@@ -199,7 +199,7 @@ describe('Event discovery and filtering regression tests', () => {
 
   it('clears session and redirects to /login on HTTP 401', async () => {
     seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse({ message: 'Unauthorized' }, 401))
+    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse({ message: 'Token expired' }, 401))
 
     render(<App />)
 
@@ -207,5 +207,65 @@ describe('Event discovery and filtering regression tests', () => {
       expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
     })
     expect(sessionStorage.getItem('event-session')).toBeNull()
+  })
+
+  it('ignores stale network responses when a newer request resolves first', async () => {
+    seedSession()
+    let resolveInitial!: (value: Response) => void
+    const initialPending = new Promise<Response>((resolve) => {
+      resolveInitial = resolve
+    })
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(initialPending)
+      .mockReturnValueOnce(
+        jsonResponse([
+          {
+            id: 'e-new',
+            name: 'Fresh Search Result',
+            venue: 'Main Stage',
+            category: 'Music',
+            startsAt: '2027-07-01T18:00:00.000Z',
+            ticketPrice: '900',
+            availableSeats: 5,
+          },
+        ]),
+      )
+
+    const user = userEvent.setup()
+    render(<App />)
+
+    expect(screen.getByText(/loading events/i)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/^search$/i), 'Fresh')
+    await user.click(screen.getByRole('button', { name: /apply filters/i }))
+
+    expect(await screen.findByText('Fresh Search Result')).toBeInTheDocument()
+
+    // Now resolve the older initial request with stale data
+    resolveInitial(
+      new Response(
+        JSON.stringify([
+          {
+            id: 'e-stale',
+            name: 'Stale Initial Event',
+            venue: 'Old Hall',
+            category: 'Theater',
+            startsAt: '2027-08-01T18:00:00.000Z',
+            ticketPrice: '200',
+            availableSeats: 12,
+          },
+        ]),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+    // Wait a microtask tick and ensure stale event does not overwrite fresh result
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2)
+    })
+    expect(screen.getByText('Fresh Search Result')).toBeInTheDocument()
+    expect(screen.queryByText('Stale Initial Event')).not.toBeInTheDocument()
   })
 })

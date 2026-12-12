@@ -11,12 +11,48 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function readSession(): Session | null {
+function isTokenActive(token: string): boolean {
+  const parts = token.split('.')
+  if (parts.length !== 3 || !parts[1]) return false
+
   try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null') as Session | null
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(atob(base64)) as { exp?: unknown }
+    return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now()
   } catch {
-    return null
+    return false
   }
+}
+
+function isValidSession(value: unknown): value is Session {
+  if (!value || typeof value !== 'object') return false
+  const record = value as Record<string, unknown>
+  if (typeof record.token !== 'string' || !isTokenActive(record.token)) return false
+
+  const user = record.user as Record<string, unknown> | undefined
+  if (!user || typeof user !== 'object') return false
+
+  return (
+    typeof user.id === 'string' &&
+    typeof user.name === 'string' &&
+    typeof user.email === 'string' &&
+    (user.role === 'USER' || user.role === 'ADMIN')
+  )
+}
+
+function readSession(): Session | null {
+  const raw = sessionStorage.getItem(STORAGE_KEY)
+  if (!raw) return null
+
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (isValidSession(parsed)) return parsed
+  } catch {
+    // Fall through to remove malformed session
+  }
+
+  sessionStorage.removeItem(STORAGE_KEY)
+  return null
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
