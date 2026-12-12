@@ -33,6 +33,10 @@
 
 #root { min-height: 100svh; }
 
+html {
+  scroll-padding-top: 8rem;
+}
+
 body {
   margin: 0;
   min-width: 320px;

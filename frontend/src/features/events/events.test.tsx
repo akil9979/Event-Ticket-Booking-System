@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
@@ -83,10 +83,10 @@ describe('Event discovery and filtering regression tests', () => {
       ),
     )
 
-    expect(await screen.findByText('Indie Rock Night')).toBeInTheDocument()
-    expect(screen.getByText('Blue Note Arena')).toBeInTheDocument()
-    expect(screen.getByText('Music')).toBeInTheDocument()
-    expect(screen.getByText('42 seats available')).toBeInTheDocument()
+    const indieCard = (await screen.findByText('Indie Rock Night')).closest('article')!
+    expect(within(indieCard).getByText('Blue Note Arena')).toBeInTheDocument()
+    expect(within(indieCard).getByText('Music')).toBeInTheDocument()
+    expect(within(indieCard).getByText('42 seats available')).toBeInTheDocument()
     expect(screen.getByText('Tech Summit')).toBeInTheDocument()
     expect(screen.getByText('Sold out')).toBeInTheDocument()
 
