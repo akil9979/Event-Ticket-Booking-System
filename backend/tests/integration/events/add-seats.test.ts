@@ -298,4 +298,67 @@ describe("POST /api/events/:id/add-seats", () => {
       await getPool().query("DELETE FROM users WHERE email = $1", [admin.email]);
     }
   }, 30_000);
+
+  it("keeps inventory consistent when adding seats and cancelling a booking concurrently", async () => {
+    const admin = await createAuthenticatedUser("ADMIN");
+    const customer = await createAuthenticatedUser("USER");
+    const event = await createFutureEvent(admin.token, 2_147_483_644);
+    const bookingId = randomUUID();
+
+    try {
+      const user = await getPool().query<{ id: string }>(
+        "SELECT id FROM users WHERE email = $1",
+        [customer.email],
+      );
+      await getPool().query(
+        "INSERT INTO bookings (id, user_id, event_id, ticket_count, unit_price, total_price, status) VALUES ($1, $2, $3, $4, $5, $6, 'CONFIRMED')",
+        [bookingId, user.rows[0]!.id, event.id, 2, "10.00", "20.00"],
+      );
+
+      const [addSeats, cancellation] = await Promise.all([
+        request(app)
+          .post(`/api/events/${event.id}/add-seats`)
+          .set("Authorization", `Bearer ${admin.token}`)
+          .send({ seats: 1 }),
+        request(app)
+          .post(`/api/bookings/${bookingId}/cancel`)
+          .set("Authorization", `Bearer ${customer.token}`),
+      ]);
+
+      expect(addSeats.status).toBe(200);
+      expect(cancellation.status).toBe(200);
+
+      const eventResult = await getPool().query<{ available_seats: number }>(
+        "SELECT available_seats FROM events WHERE id = $1",
+        [event.id],
+      );
+      const bookingResult = await getPool().query<{
+        ticket_count: number;
+        status: "CONFIRMED" | "CANCELLED";
+        cancelled_at: Date | null;
+      }>(
+        "SELECT ticket_count, status, cancelled_at FROM bookings WHERE id = $1",
+        [bookingId],
+      );
+      const confirmedTickets = await getPool().query<{ ticket_count: string }>(
+        "SELECT COALESCE(SUM(ticket_count::BIGINT), 0)::TEXT AS ticket_count FROM bookings WHERE event_id = $1 AND status = 'CONFIRMED'",
+        [event.id],
+      );
+
+      expect(eventResult.rows[0]?.available_seats).toBe(2_147_483_647);
+      expect(bookingResult.rows[0]).toMatchObject({
+        ticket_count: 2,
+        status: "CANCELLED",
+        cancelled_at: expect.any(Date),
+      });
+      expect(confirmedTickets.rows[0]?.ticket_count).toBe("0");
+    } finally {
+      await getPool().query("DELETE FROM bookings WHERE id = $1", [bookingId]);
+      await getPool().query("DELETE FROM events WHERE id = $1", [event.id]);
+      await getPool().query("DELETE FROM users WHERE email = $1 OR email = $2", [
+        admin.email,
+        customer.email,
+      ]);
+    }
+  }, 30_000);
 });
