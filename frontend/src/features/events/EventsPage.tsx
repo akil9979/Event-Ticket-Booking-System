@@ -127,7 +127,7 @@ export function EventsPage() {
     : []
 
   return (
-    <main className="page-enter flex min-h-screen flex-col bg-slate-50">
+    <main className="flex min-h-screen flex-col bg-slate-50">
       <Navbar
         searchHandlers={{
           query: filters.name,
