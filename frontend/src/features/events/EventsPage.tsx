@@ -96,7 +96,17 @@ export function EventsPage() {
         <div className="relative overflow-hidden rounded-3xl bg-indigo-950 px-6 py-10 text-white shadow-xl sm:px-10">
           <img src={eventCollage} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
           <div className="absolute inset-0 bg-linear-to-r from-indigo-950 via-indigo-950/85 to-violet-900/40" />
-          <div className="relative max-w-xl"><p className="text-sm font-semibold tracking-[0.2em] text-violet-200">EVENTLY EXPERIENCES</p><h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Discover upcoming events</h1><p className="mt-3 text-indigo-100">Find your next unforgettable live experience, conference or cultural moment.</p></div>
+          <div className="relative max-w-xl">
+            <p className="text-sm font-semibold tracking-[0.2em] text-violet-200">
+              EVENTLY EXPERIENCES
+            </p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              Discover upcoming events
+            </h1>
+            <p className="mt-3 text-indigo-100">
+              Find your next unforgettable live experience, conference or cultural moment.
+            </p>
+          </div>
         </div>
         <EventFilters
           filters={filters}
