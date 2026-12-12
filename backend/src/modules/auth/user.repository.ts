@@ -8,3 +8,12 @@ export async function createUser(id: string, name: string, email: string, passwo
 
   return rows[0];
 }
+
+export async function findUserByEmail(email: string) {
+  const { rows } = await getPool().query(
+    "SELECT id, name, email, password_hash, role FROM users WHERE email = $1",
+    [email],
+  );
+
+  return rows[0];
+}

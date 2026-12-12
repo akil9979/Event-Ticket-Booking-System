@@ -1,11 +1,16 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { registerUser } from "./auth.service.js";
+import { loginUser, registerUser } from "./auth.service.js";
 
 const registrationSchema = z.object({
   name: z.string().trim().min(1).max(100),
   email: z.string().trim().email().max(254),
   password: z.string().min(8).max(128),
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().email().max(254),
+  password: z.string().min(1).max(128),
 });
 
 export async function register(request: Request, response: Response, next: NextFunction) {
@@ -24,6 +29,27 @@ export async function register(request: Request, response: Response, next: NextF
     }
 
     return response.status(201).json(user);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function login(request: Request, response: Response, next: NextFunction) {
+  const credentials = loginSchema.safeParse(request.body);
+
+  if (!credentials.success) {
+    return response.status(400).json({ message: "Invalid login data" });
+  }
+
+  try {
+    const { email, password } = credentials.data;
+    const result = await loginUser(email, password);
+
+    if (!result) {
+      return response.status(401).json({ message: "Invalid email or password" });
+    }
+
+    return response.status(200).json(result);
   } catch (error) {
     next(error);
   }
