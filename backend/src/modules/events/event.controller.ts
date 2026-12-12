@@ -144,8 +144,12 @@ export async function remove(request: Request, response: Response, next: NextFun
   try {
     const deleted = await deleteExistingEvent(id.data);
 
-    if (!deleted) {
+    if (deleted.status === "not_found") {
       return response.status(404).json({ message: "Event not found" });
+    }
+
+    if (deleted.status === "has_confirmed_bookings") {
+      return response.status(409).json({ message: "Event has confirmed bookings" });
     }
 
     return response.status(204).send();

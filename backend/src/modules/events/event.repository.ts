@@ -93,12 +93,39 @@ export async function addEventSeats(id: string, seats: number) {
 }
 
 export async function softDeleteEvent(id: string) {
-  const { rowCount } = await getPool().query(
-    "UPDATE events SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL",
-    [id],
-  );
+  const client = await getPool().connect();
 
-  return (rowCount ?? 0) > 0;
+  try {
+    await client.query("BEGIN");
+    const event = await client.query<{ starts_at: Date }>(
+      "SELECT starts_at FROM events WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+      [id],
+    );
+
+    if (!event.rows[0]) {
+      await client.query("ROLLBACK");
+      return { status: "not_found" as const };
+    }
+
+    const bookings = await client.query(
+      "SELECT id FROM bookings WHERE event_id = $1 AND status = 'CONFIRMED' AND (SELECT starts_at > NOW() FROM events WHERE id = $1) FOR UPDATE",
+      [id],
+    );
+
+    if (bookings.rows[0]) {
+      await client.query("ROLLBACK");
+      return { status: "has_confirmed_bookings" as const };
+    }
+
+    await client.query("UPDATE events SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1", [id]);
+    await client.query("COMMIT");
+    return { status: "deleted" as const };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function searchEvents(filters: EventSearch) {
