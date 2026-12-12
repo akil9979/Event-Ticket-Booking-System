@@ -59,11 +59,21 @@ export async function listUpcomingEvents() {
 }
 
 export async function updateEvent(id: string, eventCode: string, name: string, venue: string, category: string, startsAt: string, ticketPrice: string) {
-  const { rows } = await getPool().query(
-    "UPDATE events SET event_code = $2, name = $3, venue = $4, category = $5, starts_at = $6, ticket_price = $7, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, event_code, name, venue, category, starts_at, ticket_price, available_seats",
-    [id, eventCode, name, venue, category, startsAt, ticketPrice],
-  );
-  return rows[0] ? toEvent(rows[0]) : null;
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const current = await client.query<{ venue: string; starts_at: Date }>("SELECT venue, starts_at FROM events WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", [id]);
+    const event = current.rows[0];
+    if (!event) { await client.query("ROLLBACK"); return { status: "not_found" as const }; }
+    const changesProtectedFields = event.venue !== venue || event.starts_at.getTime() !== new Date(startsAt).getTime();
+    if (changesProtectedFields) {
+      const bookings = await client.query("SELECT id FROM bookings WHERE event_id = $1 AND status = 'CONFIRMED' AND (SELECT starts_at > clock_timestamp() FROM events WHERE id = $1) FOR UPDATE", [id]);
+      if (bookings.rows[0]) { await client.query("ROLLBACK"); return { status: "has_confirmed_bookings" as const }; }
+    }
+    const updated = await client.query("UPDATE events SET event_code = $2, name = $3, venue = $4, category = $5, starts_at = $6, ticket_price = $7, updated_at = clock_timestamp() WHERE id = $1 RETURNING id, event_code, name, venue, category, starts_at, ticket_price, available_seats", [id, eventCode, name, venue, category, startsAt, ticketPrice]);
+    await client.query("COMMIT");
+    return { status: "updated" as const, event: toEvent(updated.rows[0]!) };
+  } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
 }
 
 export async function addEventSeats(id: string, seats: number) {
