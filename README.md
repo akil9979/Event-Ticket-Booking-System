@@ -290,6 +290,8 @@ AI accelerated planning and helped surface important edge cases, particularly ar
 
 Original assessment-related AI sessions are preserved separately in `prompts/` for transparency and review. They are retained as original exports and are not reproduced, summarized, selectively omitted, or rewritten in this README.
 
+**GitHub Attribution Note:** The AI co-author email `AI@users.noreply.github.com` was used as explicitly instructed in the Incubyte assessment. GitHub associates this address with the existing `@ai` account, which may appear in the repository's contributor list. This attribution does not indicate direct involvement by that account holder in the development of Evently.
+
 ## Design decisions and limitations
 
 Direct PostgreSQL queries, a modular monolith, React feature folders, native Fetch, `sessionStorage` session state, controlled administrator promotion, transactional inventory, and CSS/Tailwind visual enhancements keep the assessment scope understandable without unnecessary dependencies or enterprise abstractions.
