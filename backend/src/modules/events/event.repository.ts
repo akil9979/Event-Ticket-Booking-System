@@ -77,29 +77,21 @@ export async function updateEvent(id: string, eventCode: string, name: string, v
 }
 
 export async function addEventSeats(id: string, seats: number) {
-  const { rows } = await getPool().query(
-    "UPDATE events SET available_seats = available_seats + $2, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL AND starts_at > NOW() AND available_seats <= 2147483647 - $2 RETURNING id, event_code, name, venue, category, starts_at, ticket_price, available_seats",
-    [id, seats],
-  );
-
-  if (rows[0]) {
-    return { status: "updated" as const, event: toEvent(rows[0]) };
-  }
-
-  const existing = await getPool().query<{ starts_at: Date }>(
-    "SELECT starts_at FROM events WHERE id = $1 AND deleted_at IS NULL",
-    [id],
-  );
-
-  if (!existing.rows[0]) {
-    return { status: "not_found" as const };
-  }
-
-  if (existing.rows[0].starts_at <= new Date()) {
-    return { status: "already_started" as const };
-  }
-
-  return { status: "overflow" as const };
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const event = await client.query<{ starts_at: Date; available_seats: number }>("SELECT starts_at, available_seats FROM events WHERE id = $1 AND deleted_at IS NULL FOR UPDATE", [id]);
+    const current = event.rows[0];
+    if (!current) { await client.query("ROLLBACK"); return { status: "not_found" as const }; }
+    const active = await client.query<{ starts_at: Date }>("SELECT starts_at FROM events WHERE id = $1 AND starts_at > clock_timestamp()", [id]);
+    if (!active.rows[0]) { await client.query("ROLLBACK"); return { status: "already_started" as const }; }
+    const bookings = await client.query<{ ticket_count: string }>("SELECT COALESCE(SUM(ticket_count::BIGINT), 0)::TEXT AS ticket_count FROM bookings WHERE event_id = $1 AND status = 'CONFIRMED'", [id]);
+    const confirmedTickets = BigInt(bookings.rows[0]!.ticket_count);
+    if (BigInt(current.available_seats) + confirmedTickets + BigInt(seats) > 2_147_483_647n) { await client.query("ROLLBACK"); return { status: "overflow" as const }; }
+    const updated = await client.query("UPDATE events SET available_seats = available_seats + $2, updated_at = clock_timestamp() WHERE id = $1 RETURNING id, event_code, name, venue, category, starts_at, ticket_price, available_seats", [id, seats]);
+    await client.query("COMMIT");
+    return { status: "updated" as const, event: toEvent(updated.rows[0]!) };
+  } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
 }
 
 export async function softDeleteEvent(id: string) {
