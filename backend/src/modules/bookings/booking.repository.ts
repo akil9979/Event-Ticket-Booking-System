@@ -53,7 +53,7 @@ export async function createBooking(
   ticketQuantity: number,
 ): Promise<BookingResult> {
   const event = await client.query<EventRow>(
-    "SELECT ticket_price::TEXT, available_seats FROM events WHERE id = $1 AND deleted_at IS NULL AND starts_at > NOW() FOR UPDATE",
+    "SELECT ticket_price, available_seats FROM events WHERE id = $1 AND deleted_at IS NULL AND starts_at > NOW() FOR UPDATE",
     [eventId],
   );
 
@@ -72,7 +72,7 @@ export async function createBooking(
   );
 
   const booking = await client.query<BookingRow>(
-    "INSERT INTO bookings (id, user_id, event_id, ticket_count, unit_price, total_price, status) VALUES ($1, $2, $3, $4, $5, $5 * $4, 'CONFIRMED') RETURNING id, user_id, event_id, ticket_count, unit_price::TEXT, total_price::TEXT, status, booked_at",
+    "INSERT INTO bookings (id, user_id, event_id, ticket_count, unit_price, total_price, status) VALUES ($1, $2, $3, $4, $5, $5::NUMERIC * $4::INTEGER, 'CONFIRMED') RETURNING id, user_id, event_id, ticket_count, unit_price::TEXT, total_price::TEXT, status, booked_at",
     [id, userId, eventId, ticketQuantity, lockedEvent.ticket_price],
   );
 
