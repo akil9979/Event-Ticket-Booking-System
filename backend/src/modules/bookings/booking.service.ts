@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { getPool } from "../../db/pool.js";
-import { createBooking, type BookingResult } from "./booking.repository.js";
+import { createBooking, listBookingsForUser, type BookingResult } from "./booking.repository.js";
+
+export function getMyBookings(userId: string) {
+  return listBookingsForUser(userId);
+}
 
 export async function bookEvent(
   userId: string,

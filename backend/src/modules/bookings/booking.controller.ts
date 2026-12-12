@@ -1,6 +1,14 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { bookEvent } from "./booking.service.js";
+import { bookEvent, getMyBookings } from "./booking.service.js";
+
+export async function listMine(request: Request, response: Response, next: NextFunction) {
+  try {
+    return response.status(200).json(await getMyBookings(request.user!.id));
+  } catch (error) {
+    next(error);
+  }
+}
 
 const bookingSchema = z.object({
   ticketQuantity: z.number().int().min(1).max(2_147_483_647),
