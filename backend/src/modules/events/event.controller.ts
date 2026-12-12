@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { createNewEvent, getUpcomingEvents, searchUpcomingEvents } from "./event.service.js";
+import { createNewEvent, getUpcomingEvents, searchUpcomingEvents, updateExistingEvent } from "./event.service.js";
 
 const eventSchema = z.object({
   eventCode: z.string().trim().min(1).max(50),
@@ -83,4 +83,11 @@ export async function search(request: Request, response: Response, next: NextFun
   } catch (error) {
     next(error);
   }
+}
+
+export async function update(request: Request, response: Response, next: NextFunction) {
+  const id = z.string().uuid().safeParse(request.params.id);
+  const event = eventSchema.omit({ availableSeats: true }).safeParse(request.body);
+  if (!id.success || !event.success) return response.status(400).json({ message: "Invalid event data" });
+  try { const updated = await updateExistingEvent(id.data, event.data.eventCode, event.data.name, event.data.venue, event.data.category, event.data.startsAt, event.data.ticketPrice); return updated ? response.status(200).json(updated) : response.status(404).json({ message: "Event not found" }); } catch (error) { if ((error as { code?: string }).code === "23505") return response.status(409).json({ message: "Event code already exists" }); next(error); }
 }

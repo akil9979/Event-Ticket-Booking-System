@@ -58,6 +58,14 @@ export async function listUpcomingEvents() {
   return rows.map(toEvent);
 }
 
+export async function updateEvent(id: string, eventCode: string, name: string, venue: string, category: string, startsAt: string, ticketPrice: string) {
+  const { rows } = await getPool().query(
+    "UPDATE events SET event_code = $2, name = $3, venue = $4, category = $5, starts_at = $6, ticket_price = $7, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL RETURNING id, event_code, name, venue, category, starts_at, ticket_price, available_seats",
+    [id, eventCode, name, venue, category, startsAt, ticketPrice],
+  );
+  return rows[0] ? toEvent(rows[0]) : null;
+}
+
 export async function searchEvents(filters: EventSearch) {
   const conditions = ["starts_at > NOW()", "deleted_at IS NULL"];
   const values: string[] = [];

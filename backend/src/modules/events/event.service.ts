@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createEvent, listUpcomingEvents, searchEvents, type EventSearch } from "./event.repository.js";
+import { createEvent, listUpcomingEvents, searchEvents, updateEvent, type EventSearch } from "./event.repository.js";
 
 export function createNewEvent(
   eventCode: string,
@@ -25,6 +25,7 @@ export function createNewEvent(
 export function getUpcomingEvents() {
   return listUpcomingEvents();
 }
+export function updateExistingEvent(id: string, eventCode: string, name: string, venue: string, category: string, startsAt: string, ticketPrice: string) { return updateEvent(id, eventCode.toUpperCase(), name, venue, category, startsAt, ticketPrice); }
 
 export function searchUpcomingEvents(filters: EventSearch) {
   return searchEvents(filters);
