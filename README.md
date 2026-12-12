@@ -276,11 +276,19 @@ No genuine mobile capture was supplied for this documentation update. Capture an
 
 ## My AI Usage
 
-ChatGPT and Codex supported requirement analysis, architecture planning, development prompts, TDD, implementation assistance, debugging, UI/UX enhancement, review, and regression verification. Git history carries AI co-author trailers on later development commits. Antigravity IDE appears in the local environment, but its specific contribution requires project-author confirmation.
+ChatGPT was the primary AI assistant used throughout the Evently project. It supported requirement analysis, architecture planning, development guidance, test-driven development planning, debugging, UI/UX design, code-simplicity reviews, and verification.
 
-AI sped up iteration but required source inspection, tests, and human judgment. It can suggest incorrect commands, overstate verification, or add needless complexity; this project uses small layers and recorded tests to manage that risk. **Project-author confirmation needed:** add a short reflection describing which AI suggestions were accepted, rejected, or changed.
+I used ChatGPT to understand the assessment requirements, identify business rules, break the work into manageable tasks, and plan the backend and frontend structure. It also helped evaluate the separation of backend responsibilities, feature-based frontend organization, database and transaction design, and practical use of KISS, YAGNI, DRY, and SOLID principles.
 
-Place original AI conversation exports in root `prompts/` if they are required submission evidence.
+For testing, ChatGPT helped identify meaningful scenarios and edge cases for authentication, authorization, concurrent bookings, cancellation, historical pricing, and inventory consistency. Its guidance was used alongside automated tests, production builds, real database integration, and browser-based checks; those checks were used to evaluate behaviour rather than relying only on AI output.
+
+ChatGPT also helped establish the visual direction for navigation, event discovery, booking dialogs, responsive layouts, and accessibility considerations while preserving the existing application behaviour. During review, it assisted with checking readability, architecture compliance, security concerns, unnecessary abstractions, and regressions.
+
+Codex provided repository-level implementation assistance, test execution, debugging, and technical verification. Its contributions are recorded in the Git history where co-author trailers are present.
+
+AI accelerated planning and helped surface important edge cases, particularly around transaction safety and concurrent operations. The project work also reinforced that AI guidance and passing automated tests are not substitutes for reviewing implementation decisions and validating the running application.
+
+Original assessment-related AI sessions are preserved separately in `prompts/` for transparency and review. They are retained as original exports and are not reproduced, summarized, selectively omitted, or rewritten in this README.
 
 ## Design decisions and limitations
 
