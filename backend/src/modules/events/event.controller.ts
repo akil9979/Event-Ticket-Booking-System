@@ -1,6 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { createNewEvent, getUpcomingEvents, searchUpcomingEvents, updateExistingEvent } from "./event.service.js";
+import {
+  addSeatsToEvent,
+  createNewEvent,
+  getUpcomingEvents,
+  searchUpcomingEvents,
+  updateExistingEvent,
+} from "./event.service.js";
 
 const eventSchema = z.object({
   eventCode: z.string().trim().min(1).max(50),
@@ -90,4 +96,39 @@ export async function update(request: Request, response: Response, next: NextFun
   const event = eventSchema.omit({ availableSeats: true }).safeParse(request.body);
   if (!id.success || !event.success) return response.status(400).json({ message: "Invalid event data" });
   try { const updated = await updateExistingEvent(id.data, event.data.eventCode, event.data.name, event.data.venue, event.data.category, event.data.startsAt, event.data.ticketPrice); return updated ? response.status(200).json(updated) : response.status(404).json({ message: "Event not found" }); } catch (error) { if ((error as { code?: string }).code === "23505") return response.status(409).json({ message: "Event code already exists" }); next(error); }
+}
+
+const addSeatsSchema = z.object({
+  seats: z.number().int().min(1).max(2_147_483_647),
+});
+
+export async function addSeats(request: Request, response: Response, next: NextFunction) {
+  const id = z.string().uuid().safeParse(request.params.id);
+  const payload = addSeatsSchema.safeParse(request.body);
+
+  if (!id.success || !payload.success) {
+    return response.status(400).json({ message: "Invalid seat quantity" });
+  }
+
+  try {
+    const result = await addSeatsToEvent(id.data, payload.data.seats);
+
+    if (result.status === "not_found") {
+      return response.status(404).json({ message: "Event not found" });
+    }
+
+    if (result.status === "already_started") {
+      return response.status(409).json({
+        message: "Cannot add seats to an event that has already started",
+      });
+    }
+
+    if (result.status === "overflow") {
+      return response.status(400).json({ message: "Seat capacity exceeds maximum limit" });
+    }
+
+    return response.status(200).json(result.event);
+  } catch (error) {
+    next(error);
+  }
 }

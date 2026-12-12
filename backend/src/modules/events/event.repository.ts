@@ -66,6 +66,32 @@ export async function updateEvent(id: string, eventCode: string, name: string, v
   return rows[0] ? toEvent(rows[0]) : null;
 }
 
+export async function addEventSeats(id: string, seats: number) {
+  const { rows } = await getPool().query(
+    "UPDATE events SET available_seats = available_seats + $2, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL AND starts_at > NOW() AND available_seats <= 2147483647 - $2 RETURNING id, event_code, name, venue, category, starts_at, ticket_price, available_seats",
+    [id, seats],
+  );
+
+  if (rows[0]) {
+    return { status: "updated" as const, event: toEvent(rows[0]) };
+  }
+
+  const existing = await getPool().query<{ starts_at: Date }>(
+    "SELECT starts_at FROM events WHERE id = $1 AND deleted_at IS NULL",
+    [id],
+  );
+
+  if (!existing.rows[0]) {
+    return { status: "not_found" as const };
+  }
+
+  if (existing.rows[0].starts_at <= new Date()) {
+    return { status: "already_started" as const };
+  }
+
+  return { status: "overflow" as const };
+}
+
 export async function searchEvents(filters: EventSearch) {
   const conditions = ["starts_at > NOW()", "deleted_at IS NULL"];
   const values: string[] = [];
