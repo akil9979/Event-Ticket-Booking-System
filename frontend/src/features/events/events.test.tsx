@@ -56,6 +56,7 @@ describe('Event discovery and filtering regression tests', () => {
     render(<App />)
 
     expect(screen.getByText(/loading events/i)).toBeInTheDocument()
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
 
     resolveEvents(
       new Response(
@@ -89,6 +90,7 @@ describe('Event discovery and filtering regression tests', () => {
     expect(within(indieCard).getByText('42 seats available')).toBeInTheDocument()
     expect(screen.getByText('Tech Summit')).toBeInTheDocument()
     expect(screen.getByText('Sold out')).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
 
     expect(fetchSpy).toHaveBeenCalledWith(
       '/api/events',
@@ -253,6 +255,7 @@ describe('Event discovery and filtering regression tests', () => {
     render(<App />)
 
     expect(screen.getByText(/loading events/i)).toBeInTheDocument()
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
 
     await user.type(
       screen.getByPlaceholderText('Search for events, venues, and more...'),

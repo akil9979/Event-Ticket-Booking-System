@@ -144,7 +144,7 @@ export function EventsPage() {
         }}
       />
 
-      <section className="mx-auto w-full max-w-6xl flex-1 p-6">
+      <section className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-6xl flex-1 p-6">
         <div className="relative overflow-hidden rounded-3xl bg-indigo-950 px-6 py-8 text-white shadow-xl sm:px-10">
           <img
             src={eventCollage}
@@ -215,7 +215,7 @@ export function EventsPage() {
         )}
       </section>
 
-      <Footer />
+      {!loading && <Footer />}
 
       {selectedEvent && (
         <BookingDialog

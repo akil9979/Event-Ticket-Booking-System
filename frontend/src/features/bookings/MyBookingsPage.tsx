@@ -76,7 +76,7 @@ export function MyBookingsPage() {
   return (
     <main className="flex min-h-screen flex-col bg-slate-50">
       <Navbar />
-      <section className="mx-auto w-full max-w-6xl flex-1 p-6">
+      <section className="mx-auto min-h-[calc(100vh-7.5rem)] w-full max-w-6xl flex-1 p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="text-3xl font-bold text-slate-900">My Bookings</h1>
@@ -180,7 +180,7 @@ export function MyBookingsPage() {
         )}
       </section>
 
-      <Footer />
+      {!loading && <Footer />}
 
       {selectedBooking && (
         <CancelBookingDialog
