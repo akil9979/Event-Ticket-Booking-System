@@ -59,6 +59,39 @@ describe("PUT /api/events/:id", () => {
     await closePool();
   }, 30_000);
 
+  it("rejects venue and start-time changes when confirmed bookings exist, but preserves booking prices for price changes", async () => {
+    const admin = await createAuthenticatedUser("ADMIN");
+    const customer = await createAuthenticatedUser("USER");
+    const event = await createFutureEvent(admin.token, 5);
+
+    try {
+      const booking = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set("Authorization", `Bearer ${customer.token}`)
+        .send({ ticketQuantity: 1 });
+      expect(booking.status).toBe(201);
+
+      const protectedUpdate = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${admin.token}`)
+        .send({ eventCode: event.eventCode, name: "Old", venue: "New Hall", category: "Music", startsAt: event.startsAt, ticketPrice: "10.00" });
+      expect(protectedUpdate.status).toBe(409);
+
+      const priceUpdate = await request(app)
+        .put(`/api/events/${event.id}`)
+        .set("Authorization", `Bearer ${admin.token}`)
+        .send({ eventCode: event.eventCode, name: "Old", venue: "Hall", category: "Music", startsAt: event.startsAt, ticketPrice: "20.00" });
+      expect(priceUpdate.status).toBe(200);
+
+      const persisted = await getPool().query<{ unit_price: string }>("SELECT unit_price::TEXT FROM bookings WHERE id = $1", [booking.body.id]);
+      expect(persisted.rows[0]?.unit_price).toBe("10.00");
+    } finally {
+      await getPool().query("DELETE FROM bookings WHERE event_id = $1", [event.id]);
+      await getPool().query("DELETE FROM events WHERE id = $1", [event.id]);
+      await getPool().query("DELETE FROM users WHERE email = $1 OR email = $2", [admin.email, customer.email]);
+    }
+  }, 30_000);
+
   it("updates an event for an administrator without altering availableSeats", async () => {
     const admin = await createAuthenticatedUser("ADMIN");
     const event = await createFutureEvent(admin.token, 5);
