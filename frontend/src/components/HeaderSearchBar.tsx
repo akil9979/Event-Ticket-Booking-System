@@ -115,8 +115,8 @@ export function HeaderSearchBar({ searchHandlers }: HeaderSearchBarProps) {
           type="text"
           value={query}
           onChange={(event) => handleQueryChange(event.target.value)}
-          placeholder="Search for events, venues, and more..."
-          aria-label="Search for events and venues"
+          placeholder="Search event names..."
+          aria-label="Search event names"
           className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
         />
 

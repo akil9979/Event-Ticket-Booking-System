@@ -175,7 +175,7 @@ describe('Event discovery and filtering regression tests', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(3)
     })
     expect(fetchSpy.mock.calls[2]?.[0]).toBe('/api/events')
-    expect(screen.getByPlaceholderText('Search for events, venues, and more...')).toHaveValue('')
+    expect(screen.getByPlaceholderText('Search event names...')).toHaveValue('')
   })
 
   it.each([
@@ -258,7 +258,7 @@ describe('Event discovery and filtering regression tests', () => {
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
 
     await user.type(
-      screen.getByPlaceholderText('Search for events, venues, and more...'),
+      screen.getByPlaceholderText('Search event names...'),
       'Fresh{Enter}',
     )
 

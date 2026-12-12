@@ -112,7 +112,7 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
     await user.click(within(filterDialog).getByRole('button', { name: /apply filters/i }))
     await screen.findByText('Jazz Night')
 
-    const headerInput = screen.getByPlaceholderText('Search for events, venues, and more...')
+    const headerInput = screen.getByPlaceholderText('Search event names...')
     const categorySelect = screen.getByLabelText(/search category/i)
 
     await user.selectOptions(categorySelect, 'Music')
@@ -159,7 +159,7 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
 
     await user.selectOptions(screen.getByLabelText(/search category/i), 'Music')
     await user.type(
-      screen.getByPlaceholderText('Search for events, venues, and more...'),
+      screen.getByPlaceholderText('Search event names...'),
       'Jazz{Enter}',
     )
 

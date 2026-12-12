@@ -192,7 +192,7 @@ describe('Ticket booking workflow', () => {
 
     await screen.findByText('Indie Rock Night')
     await user.type(
-      screen.getByPlaceholderText('Search for events, venues, and more...'),
+      screen.getByPlaceholderText('Search event names...'),
       'Indie{Enter}',
     )
 
