@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './features/auth/AuthContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { EventsPage } from './features/events/EventsPage'
+import { MyBookingsPage } from './features/bookings/MyBookingsPage'
 
 function FallbackRedirect() {
   const { session } = useAuth()
@@ -22,6 +23,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <EventsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookingsPage />
               </ProtectedRoute>
             }
           />

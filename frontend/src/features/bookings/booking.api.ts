@@ -11,6 +11,16 @@ export type BookingResponse = {
   bookedAt: string
 }
 
+export type BookingHistoryItem = BookingResponse & {
+  cancelledAt: string | null
+  event: {
+    id: string
+    name: string
+    venue: string
+    startsAt: string
+  }
+}
+
 export function createBooking(token: string, eventId: string, tickets: number) {
   return api<BookingResponse>(
     `/events/${eventId}/book`,
@@ -20,6 +30,14 @@ export function createBooking(token: string, eventId: string, tickets: number) {
     },
     token,
   )
+}
+
+export function fetchMyBookings(token: string) {
+  return api<BookingHistoryItem[]>('/bookings/me', {}, token)
+}
+
+export function cancelBooking(token: string, bookingId: string) {
+  return api<BookingResponse & { cancelledAt: string }>(`/bookings/${bookingId}/cancel`, { method: 'POST' }, token)
 }
 
 export function formatInr(amount: string | number): string {

@@ -1,5 +1,5 @@
 import { LogOut, Ticket } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
 
 export function Navbar() {
@@ -19,6 +19,12 @@ export function Navbar() {
       </b>
       {session && (
         <span className="flex items-center gap-3">
+          <NavLink
+            to="/my-bookings"
+            className={({ isActive }) => `text-sm font-medium ${isActive ? 'text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}
+          >
+            My Bookings
+          </NavLink>
           <span>{session.user.name}</span>
           <button
             type="button"
