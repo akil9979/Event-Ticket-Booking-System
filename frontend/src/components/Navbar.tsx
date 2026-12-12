@@ -12,13 +12,13 @@ export function Navbar() {
   }
 
   return (
-    <header className="flex items-center justify-between bg-white p-4 shadow-sm">
+    <header className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm">
       <b className="flex items-center gap-2 text-indigo-700">
         <Ticket />
         Evently
       </b>
       {session && (
-        <span className="flex items-center gap-3">
+        <nav aria-label="Account navigation" className="flex flex-wrap items-center justify-end gap-3">
           <NavLink
             to="/my-bookings"
             className={({ isActive }) => `text-sm font-medium ${isActive ? 'text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`}
@@ -35,7 +35,9 @@ export function Navbar() {
               Admin Dashboard
             </NavLink>
           )}
-          <span>{session.user.name}</span>
+          <span className="max-w-32 truncate text-sm text-slate-600" title={session.user.name}>
+            {session.user.name}
+          </span>
           <button
             type="button"
             onClick={handleLogout}
@@ -44,7 +46,7 @@ export function Navbar() {
           >
             <LogOut className="inline" />
           </button>
-        </span>
+        </nav>
       )}
     </header>
   )

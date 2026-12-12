@@ -63,6 +63,18 @@ describe('Administrator event management', () => {
     expect(await screen.findByText('MUSIC-2027')).toBeInTheDocument()
   })
 
+  it('focuses the first event field and closes the form with Escape', async () => {
+    seedSession()
+    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(response([]))
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(await screen.findByRole('button', { name: /add event/i }))
+    expect(screen.getByLabelText(/event code/i)).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('adds seats after confirmation and refreshes inventory', async () => {
     seedSession()
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
