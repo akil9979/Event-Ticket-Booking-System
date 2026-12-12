@@ -91,9 +91,14 @@ describe("GET /api/events/search", () => {
   });
 
   it("uses inclusive date and price ranges", async () => {
-    const response = await search(
-      `?startDate=${encodeURIComponent(startsAt.technology.toISOString())}&endDate=${encodeURIComponent(startsAt.workshop.toISOString())}&minPrice=100.00&maxPrice=200.00`,
-    );
+    const params = new URLSearchParams({
+      startDate: startsAt.technology.toISOString(),
+      endDate: startsAt.workshop.toISOString(),
+      minPrice: "100.00",
+      maxPrice: "200.00",
+    });
+
+    const response = await search(`?${params.toString()}`);
 
     expect(response.status).toBe(200);
     expect(response.body.map((event: { eventCode: string }) => event.eventCode)).toEqual([
