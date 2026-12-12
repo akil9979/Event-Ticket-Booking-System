@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { createNewEvent } from "./event.service.js";
+import { createNewEvent, getUpcomingEvents } from "./event.service.js";
 
 const eventSchema = z.object({
   eventCode: z.string().trim().min(1).max(50),
@@ -38,6 +38,14 @@ export async function create(request: Request, response: Response, next: NextFun
     }
 
     return response.status(201).json(created);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function list(_request: Request, response: Response, next: NextFunction) {
+  try {
+    return response.status(200).json(await getUpcomingEvents());
   } catch (error) {
     next(error);
   }

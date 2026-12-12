@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createEvent } from "./event.repository.js";
+import { createEvent, listUpcomingEvents } from "./event.repository.js";
 
 export function createNewEvent(
   eventCode: string,
@@ -20,4 +20,8 @@ export function createNewEvent(
     ticketPrice,
     availableSeats,
   );
+}
+
+export function getUpcomingEvents() {
+  return listUpcomingEvents();
 }
