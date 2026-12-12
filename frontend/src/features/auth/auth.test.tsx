@@ -186,4 +186,25 @@ describe('Authentication regression tests', () => {
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
     expect(sessionStorage.getItem('event-session')).toBeNull()
   })
+
+  it('supports password visibility toggling and navigating back to the landing page on sign in and register', async () => {
+    window.history.pushState({}, '', '/register')
+    const user = userEvent.setup()
+
+    render(<App />)
+
+    const registerPassword = screen.getByLabelText(/^password$/i)
+    expect(registerPassword).toHaveAttribute('type', 'password')
+    await user.click(screen.getByRole('button', { name: /show password/i }))
+    expect(registerPassword).toHaveAttribute('type', 'text')
+    expect(screen.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/')
+
+    await user.click(screen.getByRole('link', { name: /already registered\? sign in/i }))
+
+    const loginPassword = screen.getByLabelText(/^password$/i)
+    expect(loginPassword).toHaveAttribute('type', 'password')
+    await user.click(screen.getByRole('button', { name: /show password/i }))
+    expect(loginPassword).toHaveAttribute('type', 'text')
+    expect(screen.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/')
+  })
 })
