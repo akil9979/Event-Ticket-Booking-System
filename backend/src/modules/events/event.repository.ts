@@ -1,5 +1,15 @@
 import { getPool } from "../../db/pool.js";
 
+export type EventSearch = {
+  name?: string;
+  venue?: string;
+  category?: string;
+  startDate?: string;
+  endDate?: string;
+  minPrice?: string;
+  maxPrice?: string;
+};
+
 function toEvent(row: {
   id: string;
   event_code: string;
@@ -43,6 +53,47 @@ export async function createEvent(
 export async function listUpcomingEvents() {
   const { rows } = await getPool().query(
     "SELECT id, event_code, name, venue, category, starts_at, ticket_price, available_seats FROM events WHERE starts_at > NOW() AND deleted_at IS NULL ORDER BY starts_at ASC, event_code ASC",
+  );
+
+  return rows.map(toEvent);
+}
+
+export async function searchEvents(filters: EventSearch) {
+  const conditions = ["starts_at > NOW()", "deleted_at IS NULL"];
+  const values: string[] = [];
+
+  if (filters.name) {
+    values.push(`%${filters.name}%`);
+    conditions.push(`name ILIKE $${values.length}`);
+  }
+  if (filters.venue) {
+    values.push(`%${filters.venue}%`);
+    conditions.push(`venue ILIKE $${values.length}`);
+  }
+  if (filters.category) {
+    values.push(filters.category);
+    conditions.push(`LOWER(category) = LOWER($${values.length})`);
+  }
+  if (filters.startDate) {
+    values.push(filters.startDate);
+    conditions.push(`starts_at >= $${values.length}`);
+  }
+  if (filters.endDate) {
+    values.push(filters.endDate);
+    conditions.push(`starts_at <= $${values.length}`);
+  }
+  if (filters.minPrice) {
+    values.push(filters.minPrice);
+    conditions.push(`ticket_price >= $${values.length}`);
+  }
+  if (filters.maxPrice) {
+    values.push(filters.maxPrice);
+    conditions.push(`ticket_price <= $${values.length}`);
+  }
+
+  const { rows } = await getPool().query(
+    `SELECT id, event_code, name, venue, category, starts_at, ticket_price, available_seats FROM events WHERE ${conditions.join(" AND ")} ORDER BY starts_at ASC, event_code ASC`,
+    values,
   );
 
   return rows.map(toEvent);

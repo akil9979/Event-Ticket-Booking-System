@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import { createNewEvent, getUpcomingEvents } from "./event.service.js";
+import { createNewEvent, getUpcomingEvents, searchUpcomingEvents } from "./event.service.js";
 
 const eventSchema = z.object({
   eventCode: z.string().trim().min(1).max(50),
@@ -14,6 +14,26 @@ const eventSchema = z.object({
   ticketPrice: z.string().regex(/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/),
   availableSeats: z.number().int().min(0).max(2_147_483_647),
 });
+
+const priceSchema = z.string().regex(/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/);
+
+const eventSearchSchema = z
+  .object({
+    name: z.string().trim().min(1).max(150).optional(),
+    venue: z.string().trim().min(1).max(255).optional(),
+    category: z.string().trim().min(1).max(50).optional(),
+    startDate: z.string().datetime({ offset: true }).optional(),
+    endDate: z.string().datetime({ offset: true }).optional(),
+    minPrice: priceSchema.optional(),
+    maxPrice: priceSchema.optional(),
+  })
+  .refine(
+    (filters) =>
+      !filters.startDate || !filters.endDate || new Date(filters.startDate) <= new Date(filters.endDate),
+  )
+  .refine(
+    (filters) => !filters.minPrice || !filters.maxPrice || Number(filters.minPrice) <= Number(filters.maxPrice),
+  );
 
 export async function create(request: Request, response: Response, next: NextFunction) {
   const event = eventSchema.safeParse(request.body);
@@ -46,6 +66,20 @@ export async function create(request: Request, response: Response, next: NextFun
 export async function list(_request: Request, response: Response, next: NextFunction) {
   try {
     return response.status(200).json(await getUpcomingEvents());
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function search(request: Request, response: Response, next: NextFunction) {
+  const filters = eventSearchSchema.safeParse(request.query);
+
+  if (!filters.success) {
+    return response.status(400).json({ message: "Invalid event search" });
+  }
+
+  try {
+    return response.status(200).json(await searchUpcomingEvents(filters.data));
   } catch (error) {
     next(error);
   }
