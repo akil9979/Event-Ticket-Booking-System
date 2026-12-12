@@ -92,6 +92,15 @@ export async function addEventSeats(id: string, seats: number) {
   return { status: "overflow" as const };
 }
 
+export async function softDeleteEvent(id: string) {
+  const { rowCount } = await getPool().query(
+    "UPDATE events SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL",
+    [id],
+  );
+
+  return (rowCount ?? 0) > 0;
+}
+
 export async function searchEvents(filters: EventSearch) {
   const conditions = ["starts_at > NOW()", "deleted_at IS NULL"];
   const values: string[] = [];

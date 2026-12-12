@@ -4,6 +4,7 @@ import {
   createEvent,
   listUpcomingEvents,
   searchEvents,
+  softDeleteEvent,
   updateEvent,
   type EventSearch,
 } from "./event.repository.js";
@@ -40,4 +41,8 @@ export function searchUpcomingEvents(filters: EventSearch) {
 
 export function addSeatsToEvent(id: string, seats: number) {
   return addEventSeats(id, seats);
+}
+
+export function deleteExistingEvent(id: string) {
+  return softDeleteEvent(id);
 }

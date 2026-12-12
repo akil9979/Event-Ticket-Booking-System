@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   addSeatsToEvent,
   createNewEvent,
+  deleteExistingEvent,
   getUpcomingEvents,
   searchUpcomingEvents,
   updateExistingEvent,
@@ -128,6 +129,26 @@ export async function addSeats(request: Request, response: Response, next: NextF
     }
 
     return response.status(200).json(result.event);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function remove(request: Request, response: Response, next: NextFunction) {
+  const id = z.string().uuid().safeParse(request.params.id);
+
+  if (!id.success) {
+    return response.status(400).json({ message: "Invalid event ID" });
+  }
+
+  try {
+    const deleted = await deleteExistingEvent(id.data);
+
+    if (!deleted) {
+      return response.status(404).json({ message: "Event not found" });
+    }
+
+    return response.status(204).send();
   } catch (error) {
     next(error);
   }
