@@ -6,8 +6,9 @@
 - [x] Detailed report in `docs/TEST_REPORT.md`.
 - [x] Eleven genuine desktop screenshots in `docs/screenshots/`, with reviewed paths and captions in README.
 - [ ] Genuine mobile responsive-layout and post-booking-success screenshots still need to be captured.
-- [ ] Project-author reflection in the **My AI Usage** section.
-- [ ] Original AI conversation exports in root `prompts/`, if required.
+- [x] Project-author AI-use disclosure and reflection in the **My AI Usage** section.
+- [x] Five complete closed Codex JSONL records and the supplied ChatGPT public share link are indexed in `prompts/`.
+- [ ] Export the Evently Codex session that was active during this audit after it closes; add a local ChatGPT export only if the assessment requires one rather than the supplied public link.
 - [x] AI co-author trailers on current documentation and nearly all implementation commits.
 - [x] `.gitignore` excludes local environment files, build output, coverage, logs, and dependencies.
 - [ ] Check `git status --short` immediately before publishing/bundling.
@@ -25,8 +26,8 @@ Five historical commits do not use the current `AI@users.noreply.github.com` att
 | `b112115` | backend environment setup | Legacy Codex trailer: AI involvement evidenced. |
 | `ec94144` | Express application foundation | No co-author trailer: Git metadata alone does not establish AI involvement. |
 
-Do not rewrite history solely to alter attribution. Preserve this disclosure and include original conversation evidence where available.
+The four legacy Codex trailers are evidence of AI involvement but use an older address. Commit `ec94144` has no co-author trailer, and this audit found no separate attribution evidence for it; Git metadata alone does not establish AI involvement. Do not rewrite history solely to alter attribution. Preserve this disclosure and add only original conversation evidence when it becomes available.
 
 ## Final manual pass
 
-Restore local browser access, capture the remaining mobile responsive-layout and post-booking-success states, rerun the documented commands if code changes, confirm no secrets are tracked, and ensure the final intended worktree is clean.
+Restore local browser access, capture the remaining mobile responsive-layout and post-booking-success states, export the active Codex session after it closes, provide a local ChatGPT export only if required, rerun the documented commands if code changes, confirm no secrets are tracked, and ensure the final intended worktree is clean.
