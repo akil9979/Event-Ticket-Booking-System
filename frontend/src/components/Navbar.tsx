@@ -12,10 +12,10 @@ export function Navbar() {
   }
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 shadow-sm">
+    <header className="sticky top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100/80 bg-white/90 px-4 py-3 shadow-sm backdrop-blur-md">
       <b className="flex items-center gap-2 text-indigo-700">
-        <Ticket />
-        Evently
+        <span className="rounded-xl bg-linear-to-br from-indigo-600 to-violet-600 p-1.5 text-white shadow-sm"><Ticket className="h-4 w-4" /></span>
+        <span className="tracking-tight">Evently</span>
       </b>
       {session && (
         <nav aria-label="Account navigation" className="flex flex-wrap items-center justify-end gap-3">

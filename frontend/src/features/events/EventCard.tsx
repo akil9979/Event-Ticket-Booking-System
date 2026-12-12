@@ -1,6 +1,7 @@
 import { Calendar, MapPin, Ticket } from 'lucide-react'
 import { formatInr } from '../bookings/booking.api'
 import type { EventItem } from './event.api'
+import eventCollage from '../../assets/event-collage.png'
 
 type EventCardProps = {
   event: EventItem
@@ -24,16 +25,20 @@ export function EventCard({ event, onBook }: EventCardProps) {
   const hasStarted = new Date(event.startsAt) <= new Date()
   const isDisabled = hasStarted || event.availableSeats === 0
   const badge = getAvailabilityBadge(event.availableSeats, hasStarted)
+  const imagePosition = event.category.toLowerCase().includes('sport') ? '50% 75%' : event.category.toLowerCase().includes('theatre') ? '90% 75%' : event.category.toLowerCase().includes('tech') ? '75% 25%' : '45% 25%'
 
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-3xl border border-indigo-100 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-xl">
+      <div className="relative aspect-[16/8] overflow-hidden bg-indigo-950">
+        <img src={eventCollage} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" style={{ objectPosition: imagePosition }} />
+        <div className="absolute inset-0 bg-linear-to-t from-slate-950/60 via-transparent to-transparent" />
+        <span className={`absolute bottom-3 right-3 rounded-full px-2.5 py-1 text-xs font-semibold ${badge.classes}`}>{badge.label}</span>
+      </div>
+      <div className="flex flex-1 flex-col justify-between p-5">
       <div>
         <div className="flex items-center justify-between gap-2">
           <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-700">
             {event.category}
-          </span>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badge.classes}`}>
-            {badge.label}
           </span>
         </div>
 
@@ -70,6 +75,7 @@ export function EventCard({ event, onBook }: EventCardProps) {
           <Ticket className="h-4 w-4" />
           <span>Book Tickets</span>
         </button>
+      </div>
       </div>
     </article>
   )

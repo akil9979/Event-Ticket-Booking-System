@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Ticket } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import eventCollage from '../../assets/event-collage.png'
 import { registerUser } from './auth.api'
 
 export function RegisterPage() {
@@ -39,10 +40,18 @@ export function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 p-5">
+    <main className="min-h-screen bg-indigo-50 p-5 lg:grid lg:grid-cols-2 lg:p-0">
+      <aside className="relative hidden overflow-hidden lg:block">
+        <img src={eventCollage} alt="" className="h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-linear-to-br from-indigo-950/90 via-violet-900/55 to-fuchsia-800/25" />
+        <div className="absolute inset-x-14 bottom-16 max-w-xl text-white">
+          <p className="text-xs font-bold tracking-[0.24em] text-indigo-200">EVENTLY</p>
+          <h2 className="mt-4 text-5xl font-bold leading-tight">Reserve more moments that matter.</h2>
+        </div>
+      </aside>
       <form
         onSubmit={handleSubmit}
-        className="mx-auto mt-12 grid max-w-md gap-4 rounded-3xl bg-white p-8 shadow-xl"
+        className="mx-auto mt-12 grid max-w-md gap-4 rounded-3xl border border-indigo-100 bg-white p-8 shadow-xl lg:my-auto lg:w-full"
       >
         <span className="flex items-center gap-2 font-bold text-indigo-700">
           <Ticket />
