@@ -68,6 +68,10 @@ export function fetchEvents(token: string, signal?: AbortSignal) {
   return api<EventItem[]>('/events', { signal }, token)
 }
 
+export function fetchFeaturedEvents(signal?: AbortSignal) {
+  return api<EventItem[]>('/events/featured', { signal })
+}
+
 export function searchEvents(token: string, filters: EventFilterValues, signal?: AbortSignal) {
   const params = new URLSearchParams()
 

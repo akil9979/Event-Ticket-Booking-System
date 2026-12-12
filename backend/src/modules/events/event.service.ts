@@ -33,6 +33,10 @@ export function createNewEvent(
 export function getUpcomingEvents() {
   return listUpcomingEvents();
 }
+
+export function getFeaturedEvents() {
+  return listUpcomingEvents(4);
+}
 export function updateExistingEvent(
   id: string,
   eventCode: string,

@@ -50,10 +50,13 @@ export async function createEvent(
   return rows[0] ? toEvent(rows[0]) : null;
 }
 
-export async function listUpcomingEvents() {
-  const { rows } = await getPool().query(
-    "SELECT id, event_code, name, venue, category, starts_at, ticket_price, available_seats FROM events WHERE starts_at > NOW() AND deleted_at IS NULL ORDER BY starts_at ASC, event_code ASC",
-  );
+export async function listUpcomingEvents(limit?: number) {
+  const query =
+    limit !== undefined
+      ? "SELECT id, event_code, name, venue, category, starts_at, ticket_price, available_seats FROM events WHERE starts_at > NOW() AND deleted_at IS NULL ORDER BY starts_at ASC, event_code ASC LIMIT $1"
+      : "SELECT id, event_code, name, venue, category, starts_at, ticket_price, available_seats FROM events WHERE starts_at > NOW() AND deleted_at IS NULL ORDER BY starts_at ASC, event_code ASC";
+
+  const { rows } = await getPool().query(query, limit !== undefined ? [limit] : []);
 
   return rows.map(toEvent);
 }

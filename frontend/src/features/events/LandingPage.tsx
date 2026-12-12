@@ -9,12 +9,15 @@ import {
   Sparkles,
   Ticket,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import eventCollage from '../../assets/event-collage.jpg'
 import { Footer } from '../../components/Footer'
 import { Navbar } from '../../components/Navbar'
 import { useAuth } from '../auth/AuthContext'
+import { BookingDialog } from '../bookings/BookingDialog'
 import { CATEGORY_EXPLORE_ITEMS } from './categoryImages'
+import { EventCard } from './EventCard'
+import { fetchEvents, fetchFeaturedEvents, type EventItem } from './event.api'
 
 const FEATURES = [
   {
@@ -119,8 +122,46 @@ function RevealSection({
 }
 
 export function LandingPage() {
+  const navigate = useNavigate()
   const { session } = useAuth()
   const [scrollY, setScrollY] = useState(0)
+  const [events, setEvents] = useState<EventItem[]>([])
+  const [loadingEvents, setLoadingEvents] = useState(true)
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
+
+  async function loadPreviewEvents(signal?: AbortSignal) {
+    setLoadingEvents(true)
+    try {
+      const data = session
+        ? await fetchEvents(session.token, signal)
+        : await fetchFeaturedEvents(signal)
+      if (!signal?.aborted) {
+        setEvents(data.slice(0, 4))
+      }
+    } catch {
+      if (!signal?.aborted) {
+        setEvents([])
+      }
+    } finally {
+      if (!signal?.aborted) {
+        setLoadingEvents(false)
+      }
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void loadPreviewEvents(controller.signal)
+    return () => controller.abort()
+  }, [session?.token])
+
+  function handleCardBook(eventItem: EventItem) {
+    if (!session) {
+      navigate('/login')
+      return
+    }
+    setSelectedEvent(eventItem)
+  }
 
   useEffect(() => {
     const reducedMotion =
@@ -342,6 +383,60 @@ export function LandingPage() {
           </RevealSection>
         </section>
 
+        <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:pb-16">
+          <RevealSection>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold tracking-[0.2em] text-violet-700">
+                  UPCOMING PREVIEW
+                </p>
+                <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  Upcoming Events
+                </h2>
+                <p className="mt-1 text-sm text-slate-600">
+                  {session
+                    ? 'Live upcoming events ready to book right now.'
+                    : 'Preview real upcoming events—sign in whenever you are ready to book tickets.'}
+                </p>
+              </div>
+              <Link
+                to={session ? '/events' : '/login'}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 transition hover:text-violet-900"
+              >
+                <span>{session ? 'View all events' : 'Sign in to book seats'}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {loadingEvents ? (
+              <p className="py-10 text-center text-sm text-slate-600">Loading upcoming events…</p>
+            ) : events.length === 0 ? (
+              <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-2xs">
+                <p className="text-sm text-slate-600">
+                  No upcoming events are listed right now.{' '}
+                  <Link
+                    to={session ? '/events' : '/login'}
+                    className="font-semibold text-violet-700 hover:underline"
+                  >
+                    {session ? 'Explore Events' : 'Sign in to check live schedules'}
+                  </Link>
+                </p>
+              </div>
+            ) : (
+              <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {events.map((eventItem) => (
+                  <EventCard
+                    key={eventItem.id}
+                    event={eventItem}
+                    onBook={handleCardBook}
+                    actionLabel={session ? 'Book Tickets' : 'Sign in to Book'}
+                  />
+                ))}
+              </div>
+            )}
+          </RevealSection>
+        </section>
+
         <section className="border-y border-slate-200/70 bg-white">
           <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-16">
             <RevealSection>
@@ -472,6 +567,14 @@ export function LandingPage() {
       </main>
 
       <Footer />
+
+      {session && selectedEvent && (
+        <BookingDialog
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onSuccess={() => loadPreviewEvents()}
+        />
+      )}
     </div>
   )
 }

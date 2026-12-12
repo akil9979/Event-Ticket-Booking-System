@@ -6,6 +6,7 @@ import type { EventItem } from './event.api'
 type EventCardProps = {
   event: EventItem
   onBook: (event: EventItem) => void
+  actionLabel?: string
 }
 
 function getAvailabilityBadge(availableSeats: number, hasStarted: boolean) {
@@ -21,7 +22,7 @@ function getAvailabilityBadge(availableSeats: number, hasStarted: boolean) {
   return { label: 'Available', classes: 'bg-emerald-700 text-white' }
 }
 
-export function EventCard({ event, onBook }: EventCardProps) {
+export function EventCard({ event, onBook, actionLabel = 'Book Tickets' }: EventCardProps) {
   const hasStarted = new Date(event.startsAt) <= new Date()
   const isDisabled = hasStarted || event.availableSeats === 0
   const badge = getAvailabilityBadge(event.availableSeats, hasStarted)
@@ -88,7 +89,7 @@ export function EventCard({ event, onBook }: EventCardProps) {
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
           >
             <Ticket className="h-4 w-4" aria-hidden="true" />
-            <span>Book Tickets</span>
+            <span>{actionLabel}</span>
           </button>
         </div>
       </div>

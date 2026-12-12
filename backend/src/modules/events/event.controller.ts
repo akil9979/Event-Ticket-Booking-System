@@ -4,6 +4,7 @@ import {
   addSeatsToEvent,
   createNewEvent,
   deleteExistingEvent,
+  getFeaturedEvents,
   getUpcomingEvents,
   searchUpcomingEvents,
   updateExistingEvent,
@@ -73,6 +74,14 @@ export async function create(request: Request, response: Response, next: NextFun
 export async function list(_request: Request, response: Response, next: NextFunction) {
   try {
     return response.status(200).json(await getUpcomingEvents());
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listFeatured(_request: Request, response: Response, next: NextFunction) {
+  try {
+    return response.status(200).json(await getFeaturedEvents());
   } catch (error) {
     next(error);
   }
