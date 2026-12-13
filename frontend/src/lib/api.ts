@@ -1,4 +1,14 @@
-const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
+export function resolveApiBaseUrl(rawUrl?: string) {
+  const trimmed = (rawUrl || '/api').trim().replace(/\/+$/, '')
+
+  if (!trimmed || trimmed === '/api' || trimmed.endsWith('/api')) {
+    return trimmed || '/api'
+  }
+
+  return `${trimmed}/api`
+}
+
+const baseUrl = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL)
 
 export class ApiError extends Error {
   readonly status: number
