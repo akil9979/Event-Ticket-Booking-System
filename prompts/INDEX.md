@@ -16,6 +16,12 @@ The following are the five complete, closed Codex sessions located for this repo
 
 An additional Evently-related Codex session, `rollout-2026-12-12T13-17-12-01a26938-62a0-7990-9055-e0d0ccd4b595.jsonl`, was active and locked during this audit. It is not included here because it was not yet a complete saved session. Export it after it closes and add it to this index without editing its conversation content except for permitted redactions.
 
+## Antigravity session
+
+| Session file | AI tool | Development purpose | Export status |
+| --- | --- | --- | --- |
+| `antigravity/session-e6b5f335-5c13-4d68-ac9d-afd969197ce3.jsonl` | Antigravity | Evently cookie-auth frontend migration (Stage 3B–3D), Vercel proxy config (Stage 4), startup JWT validation fix, live browser & coverage verification, and documentation updates | Snapshot exported with permitted redactions prior to final commit |
+
 ## ChatGPT record
 
 The project author supplied one public ChatGPT share link. It is listed in [chatgpt/SHARE_LINKS.md](chatgpt/SHARE_LINKS.md); no local ChatGPT export was available to preserve in this repository. The stated purpose is assessment problem analysis, architecture and design, development guidance, and error or bug resolution.

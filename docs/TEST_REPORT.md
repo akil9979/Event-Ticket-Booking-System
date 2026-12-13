@@ -2,55 +2,58 @@
 
 ## Evidence scope
 
-This report records the latest successful verification runs from the final audit. It does not claim the documentation commit reran them.
+This report records the verified automated test, coverage, type-checking, build, lint, and live Chrome DevTools verification runs completed after the `HttpOnly` cookie authentication migration, same-origin Vercel proxy configuration, and backend startup `JWT_SECRET` validation fix.
 
 ## Backend verification
 
 | Command | Result |
 | --- | --- |
-| `npm run coverage` | 15 test files, **161 passed**, 0 failed, 0 skipped |
-| `npm run typecheck` | Passed |
-| `npm run build` | Passed |
+| `npm run coverage` | 20 test files, **191 passed**, 0 failed, 0 skipped |
+| `npm run typecheck` | Passed (`tsc --noEmit -p tsconfig.json`) |
+| `npm run build` | Passed (`tsc -p tsconfig.json`) |
 
 ### Backend coverage
 
 | Statements | Branches | Functions | Lines |
 | ---: | ---: | ---: | ---: |
-| 87.81% (310/353) | 83.33% (150/180) | 96.55% (56/58) | 87.74% (308/351) |
+| 88.16% | 85.52% | 94.73% | 88.11% |
 
-Integration tests use the real isolated `TEST_DATABASE_URL` PostgreSQL database. Runtime configuration rejects a test URL equal to `DATABASE_URL`; the final connectivity diagnosis confirmed that the two configured endpoints were distinct. No database mock is used for these integration tests.
+Integration tests run against the real isolated `TEST_DATABASE_URL` PostgreSQL database (Neon). Runtime configuration rejects a test URL equal to `DATABASE_URL`; no database mock is used in integration tests.
 
-Critical covered behavior includes registration/login validation, administrator authorization, event CRUD/search, canonical `{ "tickets": 2 }` booking, insufficient inventory, historical prices, booking history, cancellation ownership/eligibility, and integer overflow limits.
-
-Concurrency coverage includes concurrent booking, duplicate cancellation, concurrent seat addition, and concurrent add-seats plus cancellation. Commit `9f6b68f` added the near-`INTEGER`-limit add-seats/cancellation regression. Its focused suite had 18 passing tests; the full coverage run had 161 passing tests.
+Covered behavior includes registration/login validation, `POST /api/auth/cookie-login`, `GET /api/auth/me`, `POST /api/auth/logout`, `HttpOnly`/`SameSite=Lax`/host-only/`Secure` cookie attributes, trusted-`Origin` CSRF protection, `Cache-Control: no-store` headers, backward-compatible Bearer authentication, startup `JWT_SECRET` validation, administrator authorization, event CRUD/search, canonical `{ "tickets": 2 }` booking, insufficient inventory, historical prices, booking history, cancellation ownership/eligibility, integer overflow limits, and concurrent seat/booking operations.
 
 ## Frontend verification
 
 | Command | Result |
 | --- | --- |
-| `npm test` | 8 test files, **52 passed** |
-| `npm run coverage` | 8 test files, **52 passed** |
-| `npm run typecheck` | Passed |
-| `npm run build` | Passed |
-| `npm run lint` | Completed with advisories and no lint errors |
+| `npm test` | 9 test files, **65 passed**, 0 failed, 0 skipped |
+| `npm run coverage` | 9 test files, **65 passed**, 0 failed, 0 skipped |
+| `npm run typecheck` | Passed (`tsc -b`) |
+| `npm run build` | Passed (`tsc -b && vite build`) |
+| `npm run lint` | Passed with 15 non-blocking advisories and 0 errors (`oxlint`) |
 
 ### Frontend coverage
 
 | Statements | Branches | Functions | Lines |
 | ---: | ---: | ---: | ---: |
-| 85.63% (614/717) | 82.23% (486/591) | 89.63% (173/193) | 88.07% (576/654) |
+| 87.59% | 81.32% | 89.85% | 89.89% |
 
-Frontend tests mock HTTP responses and verify auth routing, event discovery/filtering, header search, booking, booking history/cancellation, admin management, navigation, and route guards. They do not replace a live browser pass.
+Frontend tests mock `fetch` and verify `cookieLogin`, asynchronous `/api/auth/me` session restoration, loading and recoverable error states, confirmed `401` handling vs network failure distinction, stale `/api/auth/me` and delayed `401` race protection, `BroadcastChannel('evently-auth')` cross-tab login/logout sync without transmitting JWTs or user PII, logout failure preservation, absence of tokens in `localStorage`/`sessionStorage` (`length === 0`) and `Authorization: Bearer` headers, USER/ADMIN route protection, event discovery/filtering, header search, booking, booking history/cancellation, admin CRUD, and `frontend/vercel.json` proxy rewrite precedence and `Cache-Control: no-store` rules.
 
-## Live-browser evidence and limitation
+## Live-browser verification (Chrome DevTools)
 
-Earlier real-browser workflows covered roles, event creation, booking, seat addition, price edits, cancellation, and delete-conflict feedback. The latest browser attempt could not reach `127.0.0.1:5173`: backend/Vite reported startup, but no reachable listener was visible to either available browser surface. Therefore the latest responsive browser checklist remains pending.
+Live Chrome automation verified the running local stack (`http://localhost:5173` proxying `/api` to `http://localhost:3000` against the isolated Neon development database) using development-only demo accounts (`demo-user-1797155831@example.com` as `USER` and `demo-admin-1797155831@example.com` promoted to `ADMIN` via `scripts/promote-admin.ts`):
+
+- **Registration & cookie login:** Both demo accounts registered (`POST /api/auth/register` → `201`). Signing in via `POST /api/auth/cookie-login` returned `200 OK` with `{ user }` and **no `token`** field, `Cache-Control: no-store`, and `Set-Cookie: evently_auth=...; Max-Age=86400; Path=/; Expires=...; HttpOnly; SameSite=Lax` (no `Domain=` attribute / host-only; `Secure` omitted on local HTTP).
+- **No Bearer headers:** Outgoing `/api/*` requests (`GET /api/auth/me`, `GET /api/events`, `POST /api/events/:id/book`, `POST /api/bookings/:id/cancel`, `POST /api/auth/logout`, admin CRUD) automatically sent the `evently_auth` cookie with **no `Authorization` header**.
+- **Storage limitation & corroboration:** `chrome_devtools/evaluate_script` was denied by local MCP permission settings (`Permission denied for mcp(chrome_devtools/evaluate_script)`), so direct JS evaluation of `localStorage`/`sessionStorage` in the live tab could not execute. Network inspection confirmed no JWT is returned to frontend JS by `cookie-login` and no `Authorization: Bearer` header is sent, corroborating the automated Vitest checks that assert `localStorage.length === 0` and `sessionStorage.length === 0`.
+- **Refresh, multi-tab restoration & cross-tab sync:** Full page reload on `/events` restored the session via `GET /api/auth/me` (`200`) without flashing `/login`. Opening a second tab to `/events` automatically restored the session via `/api/auth/me`. Logging out in Tab 2 (`POST /api/auth/logout` → `200`, clearing `evently_auth`) automatically signed out Tab 1 and redirected both to `/login`; signing in as `ADMIN` in Tab 2 automatically synchronized Tab 1 to the authenticated `/events` view with `Admin Dashboard` navigation.
+- **Authorization & workflows:** Direct `/admin` access as `USER` redirected to `/events`. As `ADMIN`, created `COOKIE-2027` (`Cookie Auth Gala`, `₹500.00`, 10 seats → `201`), edited price to `₹600.00` (`200`), added 5 seats (`15` available → `200`), and created/deleted `DEL-2027` (`201`/`204`). As `USER`, booked 2 tickets (`₹1,200.00`, seats `15 → 13` → `201`), verified `CONFIRMED` status in `/my-bookings`, cancelled (`200` → `CANCELLED`), and verified seats restored (`13 → 15`).
+- **Responsive UI & diagnostics:** Checked desktop (`1280x800`) and mobile (`375x812`) layouts with no horizontal overflow or clipped dialogs. Zero console errors, zero uncaught exceptions, and zero unexpected 4xx/5xx responses occurred after configuring local `JWT_SECRET`.
 
 ### Reviewed screenshot evidence
 
-Eleven genuine desktop captures were supplied and saved under `docs/screenshots/`; every referenced PNG was read successfully during this documentation update. They show the homepage, discovery and advanced filters, sign-in and registration, booking dialog, My Bookings and cancellation confirmation, and administrator dashboard/add-event/add-seats dialogs. No genuine mobile-layout or post-booking-success capture was supplied, so neither is recorded as verified.
-
-When browser access is restored, verify desktop/mobile layouts, keyboard access, dialog viewport positioning and body scroll lock, images, search/filter apply/clear behavior, booking confirmation, My Bookings cancellation, and admin CRUD actions.
+Eleven desktop captures from earlier verification are stored under `docs/screenshots/`. Mobile responsive layouts and post-booking confirmation were verified interactively in live Chrome during this migration pass.
 
 ## Reproduction
 
@@ -71,4 +74,4 @@ npm run build
 npm run lint
 ```
 
-Use a configured TLS-enabled `TEST_DATABASE_URL`; never point automated tests to the development database.
+Use a configured TLS-enabled `TEST_DATABASE_URL`; never point automated tests to the development or production database.

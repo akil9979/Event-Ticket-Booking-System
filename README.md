@@ -102,7 +102,7 @@ JWT_SECRET=<strong-development-secret>
 TEST_JWT_SECRET=<strong-test-secret>
 ```
 
-For a separately hosted frontend, set `VITE_API_BASE_URL=http://localhost:3000/api` in `frontend/.env`; the default is `/api`.
+Leave `VITE_API_BASE_URL` unset (or set to `/api`) for both local Vite proxying (`http://localhost:3000`) and Vercel production proxying (`frontend/vercel.json`).
 
 Apply migrations to each database independently:
 
@@ -154,7 +154,7 @@ npm run lint
    node --env-file-if-exists=.env --import tsx scripts/promote-admin.ts person@example.com
    ```
 
-3. Sign out and sign in again to receive a JWT with the `ADMIN` role.
+3. Sign out and sign in again to refresh your `evently_auth` session cookie with the `ADMIN` role.
 4. Open **Admin Dashboard** and create or manage events.
 
 ## Application workflows
@@ -167,12 +167,15 @@ npm run lint
 
 ## API reference
 
-Protected endpoints require `Authorization: Bearer <JWT>`.
+Protected endpoints accept either the `evently_auth` `HttpOnly` cookie (used by the web frontend, with trusted-`Origin` CSRF validation on state-changing requests) or `Authorization: Bearer <JWT>` (retained for backward-compatible API callers).
 
 | Method | Path | Access | Purpose and important fields | Representative outcomes |
 | --- | --- | --- | --- | --- |
 | POST | `/api/auth/register` | Public | `name`, `email`, `password` | `201`, `400`, `409` |
-| POST | `/api/auth/login` | Public | `email`, `password` | `200`, `400`, `401` |
+| POST | `/api/auth/login` | Public | `email`, `password` (legacy Bearer login) | `200`, `400`, `401` |
+| POST | `/api/auth/cookie-login` | Public (trusted `Origin`) | `email`, `password`; sets `evently_auth` cookie, returns `{ user }` | `200`, `400`, `401`, `403` |
+| GET | `/api/auth/me` | Authenticated | Return current safe user profile (`no-store`) | `200`, `401` |
+| POST | `/api/auth/logout` | Public (trusted `Origin`) | Clear `evently_auth` cookie | `200`, `403` |
 | POST | `/api/events` | ADMIN | Event code, name, venue, category, future `startsAt`, price, `availableSeats` | `201`, `400`, `409` |
 | GET | `/api/events` | Authenticated | List upcoming non-deleted events | `200` |
 | GET | `/api/events/search` | Authenticated | `name`, `venue`, `category`, date and price bounds | `200`, `400` |
@@ -185,11 +188,14 @@ Protected endpoints require `Authorization: Bearer <JWT>`.
 
 `GET /api/events/featured` is also implemented for the public landing-page preview. It is not one of the assessment's eleven mandatory endpoints.
 
-## Authentication persistence
+## Authentication persistence and security
 
-After sign-in, Evently stores the existing JWT and safe user profile in browser `localStorage` under `event-session`. This lets a valid session survive refreshes and open tabs on the same origin. The auth context validates the JWT expiry before restoring it, listens for browser `storage` events to synchronize sign-in and sign-out across tabs, and never extends the token's original expiry. A valid legacy `sessionStorage` entry is migrated once; expired, malformed, and logged-out sessions are cleared from both stores.
+Evently authenticates browser sessions using an `HttpOnly`, `SameSite=Lax`, host-only JWT cookie named `evently_auth` (`Secure` in production, 24-hour `Max-Age`), issued by `POST /api/auth/cookie-login` and cleared by `POST /api/auth/logout`.
 
-This is a deliberate frontend-only compatibility change and carries a security trade-off: a token in `localStorage` is readable by JavaScript, so an XSS vulnerability could expose it. A future backend-supported improvement would use short-lived tokens and `HttpOnly`, `Secure` cookies. That would require an intentional API and deployment change; the current implementation preserves the existing bearer-token contract and does not log tokens.
+- **No browser-stored JWTs:** The frontend keeps authenticated user state only in React memory, sends `credentials: 'include'` without `Authorization: Bearer` headers, and clears any legacy `event-session` entries from `localStorage` and `sessionStorage` on startup.
+- **Asynchronous restoration & race protection:** On startup and page refresh, `AuthProvider` restores the session via `GET /api/auth/me`, handles loading, confirmed `401` unauthenticated, and recoverable network/server error states separately, and prevents stale `/auth/me` responses or delayed `401`s from overwriting newer sessions.
+- **Cross-tab synchronization:** `AuthProvider` uses `BroadcastChannel('evently-auth')` with minimal `{ type: 'login' | 'logout' }` notifications—never transmitting JWTs or user PII—and revalidates via `GET /api/auth/me` on cross-tab login. Failed server logouts keep the local session intact and display an error rather than falsely signing out.
+- **CSRF & caching protection:** The backend enforces strict trusted-`Origin` validation on `cookie-login`, `logout`, and state-changing cookie-authenticated requests, and returns `Cache-Control: no-store` on authentication and protected responses. In production, `frontend/vercel.json` proxies `/api/*` same-origin to Render with `Cache-Control: no-store`, eliminating third-party cookie dependencies.
 
 ## Business rules, concurrency, and security
 
@@ -296,6 +302,8 @@ ChatGPT also helped establish the visual direction for navigation, event discove
 
 Codex provided repository-level implementation assistance, test execution, debugging, and technical verification. Its contributions are recorded in the Git history where co-author trailers are present.
 
+Antigravity assisted with completing the frontend `HttpOnly` cookie authentication migration (Stage 3B–3D), configuring the same-origin Vercel API proxy (Stage 4), adding startup `JWT_SECRET` validation on the backend, running full automated test/coverage/typecheck/build suites, conducting live Chrome DevTools multi-tab and end-to-end verification, and updating documentation. Its commits include the `Assisted by Antigravity.` note and `AI@users.noreply.github.com` co-author trailer, and the session record is preserved under `prompts/`.
+
 AI accelerated planning and helped surface important edge cases, particularly around transaction safety and concurrent operations. The project work also reinforced that AI guidance and passing automated tests are not substitutes for reviewing implementation decisions and validating the running application.
 
 Original assessment-related AI sessions are preserved separately in `prompts/` for transparency and review. They are retained as original exports and are not reproduced, summarized, selectively omitted, or rewritten in this README.
@@ -304,6 +312,6 @@ Original assessment-related AI sessions are preserved separately in `prompts/` f
 
 ## Design decisions and limitations
 
-Direct PostgreSQL queries, a modular monolith, React feature folders, native Fetch, `localStorage` session state with cross-tab synchronization, controlled administrator promotion, transactional inventory, and CSS/Tailwind visual enhancements keep the assessment scope understandable without unnecessary dependencies or enterprise abstractions.
+Direct PostgreSQL queries, a modular monolith, React feature folders, native Fetch with `HttpOnly` cookie sessions (`BroadcastChannel` cross-tab sync and same-origin Vercel `/api` proxying), controlled administrator promotion, transactional inventory, and CSS/Tailwind visual enhancements keep the assessment scope understandable without unnecessary dependencies or enterprise abstractions.
 
-Known limitations: no payment processing or email notifications; administrator promotion is manual; lint has non-blocking advisories; and the latest automated browser screenshot pass remains pending because the available browsers could not reach the local Vite listener. See [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md).
+Known limitations: no payment processing or email notifications; administrator promotion is manual; `npm run lint` has 15 non-blocking advisories (0 errors); legacy `POST /api/auth/login` and Bearer authentication remain enabled on the backend for backward compatibility; and during live Chrome verification, `chrome_devtools/evaluate_script` was blocked by MCP permission settings, so absence of storage tokens in the live browser was corroborated by network payload/header inspection alongside automated Vitest assertions (`localStorage.length === 0`, `sessionStorage.length === 0`). See [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md).
