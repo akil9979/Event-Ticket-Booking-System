@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import { getJwtSecret } from "../../config/env.js";
-import { createUser, findUserByEmail } from "./user.repository.js";
+import { createUser, findSafeUserById, findUserByEmail } from "./user.repository.js";
 
 export async function registerUser(name: string, email: string, password: string) {
   const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
@@ -38,4 +38,8 @@ export async function loginUser(email: string, password: string) {
       role: user.role,
     },
   };
+}
+
+export async function getCurrentUser(id: string) {
+  return findSafeUserById(id);
 }

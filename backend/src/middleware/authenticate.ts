@@ -37,7 +37,15 @@ function extractBearerToken(authorizationHeader: string | undefined): string | n
 }
 
 export function authenticate(request: Request, response: Response, next: NextFunction) {
-  const bearerToken = extractBearerToken(request.headers.authorization);
+  response.setHeader("Cache-Control", "no-store");
+
+  const authorizationHeader = request.headers.authorization;
+  const bearerToken = extractBearerToken(authorizationHeader);
+
+  if (authorizationHeader && !bearerToken) {
+    return response.status(401).json({ message: "Unauthorized" });
+  }
+
   const cookieToken = extractAuthCookie(request.headers.cookie);
   const token = bearerToken ?? cookieToken;
 
@@ -64,7 +72,6 @@ export function authenticate(request: Request, response: Response, next: NextFun
 
     if (cookieToken && !bearerToken) {
       request.authenticationMethod = "cookie";
-      response.setHeader("Cache-Control", "no-store");
 
       if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
         return requireTrustedOrigin(request, response, next);

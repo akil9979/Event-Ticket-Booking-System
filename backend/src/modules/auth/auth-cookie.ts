@@ -13,6 +13,15 @@ export function getAuthCookieOptions(isProduction: boolean): CookieOptions {
   };
 }
 
+export function getAuthCookieClearOptions(isProduction: boolean): CookieOptions {
+  return {
+    httpOnly: true,
+    path: "/",
+    sameSite: "lax",
+    secure: isProduction,
+  };
+}
+
 export function extractAuthCookie(cookieHeader: string | undefined): string | null {
   if (!cookieHeader) {
     return null;

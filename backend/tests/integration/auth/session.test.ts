@@ -98,6 +98,7 @@ describe("authenticated session endpoints", () => {
 
     expect(response.status).toBe(401);
     expect(response.body).toEqual({ message: "Unauthorized" });
+    expect(response.headers["cache-control"]).toBe("no-store");
   });
 
   it("clears only the Evently authentication cookie on logout", async () => {

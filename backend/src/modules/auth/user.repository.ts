@@ -17,3 +17,12 @@ export async function findUserByEmail(email: string) {
 
   return rows[0];
 }
+
+export async function findSafeUserById(id: string) {
+  const { rows } = await getPool().query(
+    "SELECT id, name, email, role FROM users WHERE id = $1",
+    [id],
+  );
+
+  return rows[0];
+}

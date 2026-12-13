@@ -1,8 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import { getEnvironment } from "../../config/env.js";
-import { AUTH_COOKIE_NAME, getAuthCookieOptions } from "./auth-cookie.js";
-import { loginUser, registerUser } from "./auth.service.js";
+import {
+  AUTH_COOKIE_NAME,
+  getAuthCookieClearOptions,
+  getAuthCookieOptions,
+} from "./auth-cookie.js";
+import { getCurrentUser, loginUser, registerUser } from "./auth.service.js";
 
 const registrationSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -81,4 +85,32 @@ export async function cookieLogin(request: Request, response: Response, next: Ne
   } catch (error) {
     next(error);
   }
+}
+
+export async function me(request: Request, response: Response, next: NextFunction) {
+  response.setHeader("Cache-Control", "no-store");
+
+  if (!request.user) {
+    return response.status(401).json({ message: "Unauthorized" });
+  }
+
+  try {
+    const user = await getCurrentUser(request.user.id);
+
+    if (!user) {
+      return response.status(401).json({ message: "Unauthorized" });
+    }
+
+    return response.status(200).json(user);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export function logout(_request: Request, response: Response) {
+  const isProduction = getEnvironment().NODE_ENV === "production";
+  response.setHeader("Cache-Control", "no-store");
+  response.clearCookie(AUTH_COOKIE_NAME, getAuthCookieClearOptions(isProduction));
+
+  return response.status(200).json({ message: "Logged out" });
 }
