@@ -32,7 +32,7 @@ const CHIP_LABELS: Array<{ key: keyof EventFilterValues; label: string }> = [
 export function EventsPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { session, logout } = useAuth()
+  const { user, sessionVersion, handleUnauthorized } = useAuth()
 
   const initialFilters = fromFilterSearchParams(searchParams)
   const hasInitialFilters = Object.values(initialFilters).some(Boolean)
@@ -49,18 +49,19 @@ export function EventsPage() {
   const requestIdRef = useRef(0)
 
   async function load(appliedFilters?: EventFilterValues) {
-    if (!session) return
+    if (!user) return
 
     abortControllerRef.current?.abort()
     const controller = new AbortController()
     abortControllerRef.current = controller
     const requestId = ++requestIdRef.current
+    const requestSessionVersion = sessionVersion
 
     setLoading(true)
     try {
       const data = appliedFilters
-        ? await searchEvents(session.token, appliedFilters, controller.signal)
-        : await fetchEvents(session.token, controller.signal)
+        ? await searchEvents(appliedFilters, controller.signal)
+        : await fetchEvents(controller.signal)
 
       if (controller.signal.aborted || requestId !== requestIdRef.current) return
       setEvents(data)
@@ -68,7 +69,7 @@ export function EventsPage() {
     } catch (err) {
       if (controller.signal.aborted || requestId !== requestIdRef.current) return
       if (err instanceof ApiError && err.status === 401) {
-        if (logout(session.token)) navigate('/login')
+        if (handleUnauthorized(requestSessionVersion)) navigate('/login')
       } else {
         setError((err as Error).message)
       }
@@ -80,9 +81,9 @@ export function EventsPage() {
   }
 
   useEffect(() => {
-    void load(hasInitialFilters ? initialFilters : undefined)
+    void load(activeFilters)
     return () => abortControllerRef.current?.abort()
-  }, [])
+  }, [sessionVersion])
 
   function syncUrlAndLoad(nextFilters: EventFilterValues) {
     setFilters(nextFilters)

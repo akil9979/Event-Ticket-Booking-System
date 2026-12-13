@@ -68,25 +68,33 @@ function groupCategoriesWithMinimumEvents(events: EventItem[]) {
 
 export function HomePage() {
   const navigate = useNavigate()
-  const { session, logout } = useAuth()
+  const {
+    user,
+    status,
+    error: authError,
+    retryAuth,
+    sessionVersion,
+    handleUnauthorized,
+  } = useAuth()
   const [events, setEvents] = useState<EventItem[]>([])
-  const [loading, setLoading] = useState(Boolean(session))
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
 
   async function loadUpcoming(signal?: AbortSignal) {
-    if (!session) return
+    if (status !== 'authenticated' || !user) return
 
+    const requestSessionVersion = sessionVersion
     setLoading(true)
     try {
-      const data = await fetchEvents(session.token, signal)
+      const data = await fetchEvents(signal)
       if (signal?.aborted) return
       setEvents(data)
       setError('')
     } catch (err) {
       if (signal?.aborted) return
       if (err instanceof ApiError && err.status === 401) {
-        if (logout(session.token)) navigate('/login')
+        if (handleUnauthorized(requestSessionVersion)) navigate('/login')
       } else {
         setError((err as Error).message)
       }
@@ -98,12 +106,22 @@ export function HomePage() {
   }
 
   useEffect(() => {
-    if (!session) return
+    if (status === 'loading') {
+      setLoading(true)
+      return
+    }
+
+    if (status !== 'authenticated' || !user) {
+      setEvents([])
+      setError('')
+      setLoading(false)
+      return
+    }
 
     const controller = new AbortController()
     void loadUpcoming(controller.signal)
     return () => controller.abort()
-  }, [session?.token])
+  }, [status, sessionVersion])
 
   const featuredUpcoming = events.slice(0, 6)
   const categorySections = groupCategoriesWithMinimumEvents(events)
@@ -137,7 +155,7 @@ export function HomePage() {
             </div>
 
             <div className="flex flex-wrap gap-3">
-              {session ? (
+              {user ? (
                 <Link
                   to="/events"
                   className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-indigo-950 transition hover:bg-indigo-50"
@@ -145,7 +163,7 @@ export function HomePage() {
                   <span>Explore Events</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-              ) : (
+              ) : status === 'loading' ? null : (
                 <>
                   <Link
                     to="/login"
@@ -171,7 +189,7 @@ export function HomePage() {
             <h2 id="explore-categories-heading" className="text-2xl font-bold text-slate-900">
               Explore by Category
             </h2>
-            {session && (
+            {user && (
               <Link
                 to="/events"
                 className="text-sm font-semibold text-violet-700 hover:text-violet-900"
@@ -185,7 +203,7 @@ export function HomePage() {
             {CATEGORY_EXPLORE_ITEMS.map((item) => (
               <Link
                 key={item.category}
-                to={session ? `/events?category=${encodeURIComponent(item.category)}` : '/login'}
+                to={user ? `/events?category=${encodeURIComponent(item.category)}` : '/login'}
                 className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
               >
                 <div className="aspect-[16/10] overflow-hidden bg-indigo-950">
@@ -202,7 +220,26 @@ export function HomePage() {
           </div>
         </section>
 
-        {session ? (
+        {status === 'loading' ? (
+          <p role="status" className="py-10 text-center text-slate-600">
+            Checking session…
+          </p>
+        ) : status === 'error' ? (
+          <div
+            role="alert"
+            className="rounded-3xl border border-rose-200 bg-rose-50 p-8 text-center text-rose-700"
+          >
+            <h2 className="text-xl font-bold text-slate-900">Unable to verify your session</h2>
+            <p className="mt-2 text-sm">{authError || 'Network error'}</p>
+            <button
+              type="button"
+              onClick={() => void retryAuth()}
+              className="mt-4 rounded-xl bg-violet-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-800"
+            >
+              Retry
+            </button>
+          </div>
+        ) : user ? (
           <>
             <section aria-labelledby="upcoming-events-heading">
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -331,7 +368,7 @@ export function HomePage() {
         </section>
       </div>
 
-      {!loading && <Footer />}
+      {status !== 'loading' && !loading && <Footer />}
 
       {selectedEvent && (
         <BookingDialog

@@ -52,7 +52,7 @@ describe('Administrator event management', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: /event management/i })).toBeInTheDocument()
-    expect(screen.getByText('MUSIC-2027')).toBeInTheDocument()
+    expect(await screen.findByText('MUSIC-2027')).toBeInTheDocument()
     expect(
       within(screen.getByRole('navigation', { name: /primary navigation/i })).getByRole('link', {
         name: /admin dashboard/i,

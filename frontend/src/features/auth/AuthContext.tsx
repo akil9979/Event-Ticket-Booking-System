@@ -1,121 +1,185 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import type { Session } from './auth.api'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { ApiError } from '../../lib/api'
+import { fetchCurrentUser, logoutUser, type User } from './auth.api'
 
-const STORAGE_KEY = 'event-session'
+const LEGACY_STORAGE_KEY = 'event-session'
+const AUTH_CHANNEL_NAME = 'evently-auth'
+
+export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'error'
+
+type AuthSyncMessage = {
+  type: 'login' | 'logout'
+}
 
 type AuthContextValue = {
-  session: Session | null
-  login: (nextSession: Session) => void
-  logout: (expectedToken?: string) => boolean
+  user: User | null
+  status: AuthStatus
+  error: string | null
+  sessionVersion: number
+  login: (nextUser: User) => void
+  logout: () => Promise<void>
+  retryAuth: () => Promise<void>
+  handleUnauthorized: (expectedVersion?: number) => boolean
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function isTokenActive(token: string): boolean {
-  const parts = token.split('.')
-  if (parts.length !== 3 || !parts[1]) return false
-
-  try {
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/')
-    const payload = JSON.parse(atob(base64)) as { exp?: unknown }
-    return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now()
-  } catch {
-    return false
-  }
-}
-
-function isValidSession(value: unknown): value is Session {
-  if (!value || typeof value !== 'object') return false
-  const record = value as Record<string, unknown>
-  if (typeof record.token !== 'string' || !isTokenActive(record.token)) return false
-
-  const user = record.user as Record<string, unknown> | undefined
-  if (!user || typeof user !== 'object') return false
-
-  return (
-    typeof user.id === 'string' &&
-    typeof user.name === 'string' &&
-    typeof user.email === 'string' &&
-    (user.role === 'USER' || user.role === 'ADMIN')
-  )
-}
-
-function parseSession(raw: string | null): Session | null {
-  if (!raw) return null
-
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    if (isValidSession(parsed)) return parsed
-  } catch {
-    // Treat malformed storage as an unauthenticated session.
-  }
-
-  return null
-}
-
-function readSession(): Session | null {
-  const storedSession = parseSession(localStorage.getItem(STORAGE_KEY))
-  if (storedSession) {
-    sessionStorage.removeItem(STORAGE_KEY)
-    return storedSession
-  }
-
-  if (localStorage.getItem(STORAGE_KEY) !== null) {
-    localStorage.removeItem(STORAGE_KEY)
-    sessionStorage.removeItem(STORAGE_KEY)
-    return null
-  }
-
-  const legacySession = parseSession(sessionStorage.getItem(STORAGE_KEY))
-  sessionStorage.removeItem(STORAGE_KEY)
-  if (!legacySession) return null
-
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(legacySession))
-  return legacySession
+function clearLegacyStorage() {
+  localStorage.removeItem(LEGACY_STORAGE_KEY)
+  sessionStorage.removeItem(LEGACY_STORAGE_KEY)
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(readSession)
+  const [user, setUser] = useState<User | null>(null)
+  const [status, setStatus] = useState<AuthStatus>('loading')
+  const [error, setError] = useState<string | null>(null)
+  const [sessionVersion, setSessionVersion] = useState(0)
 
-  useEffect(() => {
-    function syncSession(event: StorageEvent) {
-      if (event.storageArea !== localStorage || (event.key !== STORAGE_KEY && event.key !== null)) {
-        return
-      }
+  const authGenerationRef = useRef(0)
+  const sessionVersionRef = useRef(0)
+  const authAbortRef = useRef<AbortController | null>(null)
+  const channelRef = useRef<BroadcastChannel | null>(null)
 
-      const nextSession = event.key === null ? null : parseSession(event.newValue)
-      if (!nextSession && event.newValue !== null) {
-        localStorage.removeItem(STORAGE_KEY)
-      }
-
-      sessionStorage.removeItem(STORAGE_KEY)
-      setSession(nextSession)
-    }
-
-    window.addEventListener('storage', syncSession)
-    return () => window.removeEventListener('storage', syncSession)
+  const broadcastAuthChange = useCallback((type: AuthSyncMessage['type']) => {
+    channelRef.current?.postMessage({ type } satisfies AuthSyncMessage)
   }, [])
 
-  function login(nextSession: Session) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession))
-    sessionStorage.removeItem(STORAGE_KEY)
-    setSession(nextSession)
-  }
+  const applyAuthenticatedUser = useCallback((nextUser: User) => {
+    sessionVersionRef.current += 1
+    setSessionVersion(sessionVersionRef.current)
+    setUser(nextUser)
+    setStatus('authenticated')
+    setError(null)
+  }, [])
 
-  function logout(expectedToken?: string) {
-    const storedSession = parseSession(localStorage.getItem(STORAGE_KEY))
-    if (expectedToken && storedSession?.token !== expectedToken) return false
+  const applyUnauthenticated = useCallback(() => {
+    sessionVersionRef.current += 1
+    setSessionVersion(sessionVersionRef.current)
+    setUser(null)
+    setStatus('unauthenticated')
+    setError(null)
+  }, [])
 
-    localStorage.removeItem(STORAGE_KEY)
-    sessionStorage.removeItem(STORAGE_KEY)
-    setSession((currentSession) => {
-      if (expectedToken && currentSession?.token !== expectedToken) return currentSession
-      return null
-    })
-    return true
-  }
+  const revalidateSession = useCallback(
+    async (showLoading = true) => {
+      authAbortRef.current?.abort()
+      const controller = new AbortController()
+      authAbortRef.current = controller
+      const generation = ++authGenerationRef.current
 
-  return <AuthContext.Provider value={{ session, login, logout }}>{children}</AuthContext.Provider>
+      if (showLoading) {
+        setStatus('loading')
+        setError(null)
+      }
+
+      try {
+        const currentUser = await fetchCurrentUser(controller.signal)
+        if (controller.signal.aborted || generation !== authGenerationRef.current) {
+          return
+        }
+        applyAuthenticatedUser(currentUser)
+      } catch (err) {
+        if (controller.signal.aborted || generation !== authGenerationRef.current) {
+          return
+        }
+
+        if (err instanceof ApiError && err.status === 401) {
+          applyUnauthenticated()
+          return
+        }
+
+        if (showLoading) {
+          setUser(null)
+          setStatus('error')
+          setError(err instanceof Error ? err.message : 'Unable to verify session')
+        }
+      }
+    },
+    [applyAuthenticatedUser, applyUnauthenticated],
+  )
+
+  useEffect(() => {
+    clearLegacyStorage()
+
+    const channel =
+      typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(AUTH_CHANNEL_NAME) : null
+    channelRef.current = channel
+
+    if (channel) {
+      channel.onmessage = (event: MessageEvent<AuthSyncMessage>) => {
+        if (event.data?.type === 'login') {
+          void revalidateSession(false)
+          return
+        }
+
+        if (event.data?.type === 'logout') {
+          authAbortRef.current?.abort()
+          authGenerationRef.current += 1
+          applyUnauthenticated()
+        }
+      }
+    }
+
+    void revalidateSession(true)
+
+    return () => {
+      authAbortRef.current?.abort()
+      channel?.close()
+      channelRef.current = null
+    }
+  }, [applyUnauthenticated, revalidateSession])
+
+  const login = useCallback(
+    (nextUser: User) => {
+      authAbortRef.current?.abort()
+      authGenerationRef.current += 1
+      applyAuthenticatedUser(nextUser)
+      broadcastAuthChange('login')
+    },
+    [applyAuthenticatedUser, broadcastAuthChange],
+  )
+
+  const logout = useCallback(async () => {
+    await logoutUser()
+    authAbortRef.current?.abort()
+    authGenerationRef.current += 1
+    applyUnauthenticated()
+    broadcastAuthChange('logout')
+  }, [applyUnauthenticated, broadcastAuthChange])
+
+  const retryAuth = useCallback(async () => {
+    await revalidateSession(true)
+  }, [revalidateSession])
+
+  const handleUnauthorized = useCallback(
+    (expectedVersion?: number) => {
+      if (expectedVersion !== undefined && expectedVersion !== sessionVersionRef.current) {
+        return false
+      }
+
+      authAbortRef.current?.abort()
+      authGenerationRef.current += 1
+      applyUnauthenticated()
+      return true
+    },
+    [applyUnauthenticated],
+  )
+
+  return (
+    <AuthContext.Provider
+      value={{ user, status, error, sessionVersion, login, logout, retryAuth, handleUnauthorized }}
+    >
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth(): AuthContextValue {

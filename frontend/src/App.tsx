@@ -11,8 +11,19 @@ import { MyBookingsPage } from './features/bookings/MyBookingsPage'
 import { AdminDashboardPage } from './features/admin/AdminDashboardPage'
 
 function FallbackRedirect() {
-  const { session } = useAuth()
-  return <Navigate to={session ? '/events' : '/register'} replace />
+  const { user, status } = useAuth()
+
+  if (status === 'loading') {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#faf9ff] p-6">
+        <p role="status" className="text-sm font-medium text-slate-600">
+          Checking session…
+        </p>
+      </main>
+    )
+  }
+
+  return <Navigate to={user ? '/events' : '/register'} replace />
 }
 
 export default function App() {

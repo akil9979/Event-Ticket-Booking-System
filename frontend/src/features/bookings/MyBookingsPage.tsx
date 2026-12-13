@@ -13,7 +13,7 @@ type Filter = 'ALL' | 'CONFIRMED' | 'CANCELLED'
 
 export function MyBookingsPage() {
   const navigate = useNavigate()
-  const { session, logout } = useAuth()
+  const { user, sessionVersion, handleUnauthorized } = useAuth()
   const [bookings, setBookings] = useState<BookingHistoryItem[]>([])
   const [filter, setFilter] = useState<Filter>('ALL')
   const [loading, setLoading] = useState(true)
@@ -22,16 +22,17 @@ export function MyBookingsPage() {
   const [success, setSuccess] = useState('')
 
   async function loadBookings() {
-    if (!session) return
+    if (!user) return
 
+    const requestSessionVersion = sessionVersion
     setLoading(true)
     try {
-      const data = await fetchMyBookings(session.token)
+      const data = await fetchMyBookings()
       setBookings(data)
       setError('')
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        if (logout(session.token)) navigate('/login')
+        if (handleUnauthorized(requestSessionVersion)) navigate('/login')
         return
       }
       setError((err as Error).message)
@@ -42,19 +43,20 @@ export function MyBookingsPage() {
 
   useEffect(() => {
     void loadBookings()
-  }, [])
+  }, [sessionVersion])
 
   async function handleCancellation(booking: BookingHistoryItem) {
-    if (!session) return
+    if (!user) return
 
+    const requestSessionVersion = sessionVersion
     try {
-      await cancelBooking(session.token, booking.id)
+      await cancelBooking(booking.id)
       setSelectedBooking(null)
       setSuccess('Booking cancelled successfully.')
       await loadBookings()
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        if (logout(session.token)) navigate('/login')
+        if (handleUnauthorized(requestSessionVersion)) navigate('/login')
         return
       }
       throw err

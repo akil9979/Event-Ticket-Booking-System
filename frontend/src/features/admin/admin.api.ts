@@ -11,19 +11,19 @@ export type EventPayload = {
   availableSeats?: number
 }
 
-export function createEvent(token: string, payload: EventPayload) {
-  return api<EventItem>('/events', { method: 'POST', body: JSON.stringify(payload) }, token)
+export function createEvent(payload: EventPayload) {
+  return api<EventItem>('/events', { method: 'POST', body: JSON.stringify(payload) })
 }
 
-export function updateEvent(token: string, id: string, payload: EventPayload) {
+export function updateEvent(id: string, payload: EventPayload) {
   const { availableSeats: _availableSeats, ...event } = payload
-  return api<EventItem>(`/events/${id}`, { method: 'PUT', body: JSON.stringify(event) }, token)
+  return api<EventItem>(`/events/${id}`, { method: 'PUT', body: JSON.stringify(event) })
 }
 
-export function addSeats(token: string, id: string, seats: number) {
-  return api<EventItem>(`/events/${id}/add-seats`, { method: 'POST', body: JSON.stringify({ seats }) }, token)
+export function addSeats(id: string, seats: number) {
+  return api<EventItem>(`/events/${id}/add-seats`, { method: 'POST', body: JSON.stringify({ seats }) })
 }
 
-export function deleteEvent(token: string, id: string) {
-  return api<void>(`/events/${id}`, { method: 'DELETE' }, token)
+export function deleteEvent(id: string) {
+  return api<void>(`/events/${id}`, { method: 'DELETE' })
 }

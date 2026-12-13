@@ -21,23 +21,19 @@ export type BookingHistoryItem = BookingResponse & {
   }
 }
 
-export function createBooking(token: string, eventId: string, tickets: number) {
-  return api<BookingResponse>(
-    `/events/${eventId}/book`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ tickets }),
-    },
-    token,
-  )
+export function createBooking(eventId: string, tickets: number) {
+  return api<BookingResponse>(`/events/${eventId}/book`, {
+    method: 'POST',
+    body: JSON.stringify({ tickets }),
+  })
 }
 
-export function fetchMyBookings(token: string) {
-  return api<BookingHistoryItem[]>('/bookings/me', {}, token)
+export function fetchMyBookings() {
+  return api<BookingHistoryItem[]>('/bookings/me')
 }
 
-export function cancelBooking(token: string, bookingId: string) {
-  return api<BookingResponse & { cancelledAt: string }>(`/bookings/${bookingId}/cancel`, { method: 'POST' }, token)
+export function cancelBooking(bookingId: string) {
+  return api<BookingResponse & { cancelledAt: string }>(`/bookings/${bookingId}/cancel`, { method: 'POST' })
 }
 
 export function formatInr(amount: string | number): string {

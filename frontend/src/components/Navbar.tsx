@@ -43,14 +43,25 @@ function getTabClasses({ isActive }: { isActive: boolean }) {
 
 export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
   const navigate = useNavigate()
-  const { session, logout } = useAuth()
+  const { user, status, logout } = useAuth()
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [draftFilters, setDraftFilters] = useState<EventFilterValues>(EMPTY_FILTERS)
   const [filterError, setFilterError] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
 
-  function handleLogout() {
-    logout()
-    navigate('/login')
+  async function handleLogout() {
+    if (loggingOut) return
+    setLoggingOut(true)
+    setLogoutError('')
+    try {
+      await logout()
+      navigate('/login')
+    } catch (err) {
+      setLogoutError(err instanceof Error ? err.message : 'Logout failed. Please try again.')
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
   function openFilters() {
@@ -96,7 +107,7 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
     <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:flex-nowrap md:gap-4">
         <Link
-          to={session ? '/home' : '/'}
+          to={user ? '/home' : '/'}
           className="order-1 flex shrink-0 items-center gap-2 font-bold text-slate-900"
         >
           <span className="rounded-xl bg-violet-700 p-1.5 text-white shadow-2xs">
@@ -105,7 +116,7 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
           <span className="text-lg tracking-tight">Evently</span>
         </Link>
 
-        {session ? (
+        {status === 'loading' ? null : user ? (
           <>
             <div className="order-3 flex w-full items-center gap-2 md:order-2 md:max-w-2xl md:flex-1">
               <HeaderSearchBar searchHandlers={searchHandlers} />
@@ -129,22 +140,23 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
             <div className="order-2 flex shrink-0 items-center gap-2 md:order-3 sm:gap-3">
               <div
                 className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm text-slate-800 shadow-2xs"
-                title={session.user.name}
+                title={user.name}
               >
                 <User className="h-4 w-4 shrink-0 text-violet-700" aria-hidden="true" />
                 <span className="max-w-24 truncate font-medium sm:max-w-36">
-                  {session.user.name}
+                  {user.name}
                 </span>
               </div>
 
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={() => void handleLogout()}
+                disabled={loggingOut}
                 aria-label="Logout"
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Logout</span>
+                <span className="hidden sm:inline">{loggingOut ? 'Logging out…' : 'Logout'}</span>
               </button>
             </div>
           </>
@@ -167,7 +179,13 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
         )}
       </div>
 
-      {session && (
+      {logoutError && (
+        <div className="border-t border-rose-200 bg-rose-50 px-4 py-2 text-center text-sm text-rose-700">
+          <p role="alert">{logoutError}</p>
+        </div>
+      )}
+
+      {user && (
         <div className="border-t border-slate-100 bg-white">
           <nav
             aria-label="Primary navigation"
@@ -188,7 +206,7 @@ export function Navbar({ searchHandlers, filterHandlers }: NavbarProps) {
               <span>My Bookings</span>
             </NavLink>
 
-            {session.user.role === 'ADMIN' && (
+            {user.role === 'ADMIN' && (
               <NavLink to="/admin" className={getTabClasses}>
                 <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>Admin Dashboard</span>

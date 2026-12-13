@@ -64,15 +64,15 @@ export function fromFilterSearchParams(params: URLSearchParams): EventFilterValu
   }
 }
 
-export function fetchEvents(token: string, signal?: AbortSignal) {
-  return api<EventItem[]>('/events', { signal }, token)
+export function fetchEvents(signal?: AbortSignal) {
+  return api<EventItem[]>('/events', { signal })
 }
 
 export function fetchFeaturedEvents(signal?: AbortSignal) {
   return api<EventItem[]>('/events/featured', { signal })
 }
 
-export function searchEvents(token: string, filters: EventFilterValues, signal?: AbortSignal) {
+export function searchEvents(filters: EventFilterValues, signal?: AbortSignal) {
   const params = new URLSearchParams()
 
   if (filters.name) params.set('name', filters.name)
@@ -84,5 +84,5 @@ export function searchEvents(token: string, filters: EventFilterValues, signal?:
   if (filters.maxPrice) params.set('maxPrice', filters.maxPrice)
 
   const query = params.toString()
-  return api<EventItem[]>(`/events/search${query ? `?${query}` : ''}`, { signal }, token)
+  return api<EventItem[]>(`/events/search${query ? `?${query}` : ''}`, { signal })
 }

@@ -123,7 +123,7 @@ function RevealSection({
 
 export function LandingPage() {
   const navigate = useNavigate()
-  const { session } = useAuth()
+  const { user, status, sessionVersion } = useAuth()
   const [scrollY, setScrollY] = useState(0)
   const [events, setEvents] = useState<EventItem[]>([])
   const [loadingEvents, setLoadingEvents] = useState(true)
@@ -132,8 +132,8 @@ export function LandingPage() {
   async function loadPreviewEvents(signal?: AbortSignal) {
     setLoadingEvents(true)
     try {
-      const data = session
-        ? await fetchEvents(session.token, signal)
+      const data = user
+        ? await fetchEvents(signal)
         : await fetchFeaturedEvents(signal)
       if (!signal?.aborted) {
         setEvents(data.slice(0, 4))
@@ -150,13 +150,15 @@ export function LandingPage() {
   }
 
   useEffect(() => {
+    if (status === 'loading') return
+
     const controller = new AbortController()
     void loadPreviewEvents(controller.signal)
     return () => controller.abort()
-  }, [session?.token])
+  }, [status, sessionVersion])
 
   function handleCardBook(eventItem: EventItem) {
-    if (!session) {
+    if (!user) {
       navigate('/login')
       return
     }
@@ -228,7 +230,7 @@ export function LandingPage() {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                {session ? (
+                {user ? (
                   <>
                     <Link
                       to="/events"
@@ -394,16 +396,16 @@ export function LandingPage() {
                   Upcoming Events
                 </h2>
                 <p className="mt-1 text-sm text-slate-600">
-                  {session
+                  {user
                     ? 'Live upcoming events ready to book right now.'
                     : 'Preview real upcoming events—sign in whenever you are ready to book tickets.'}
                 </p>
               </div>
               <Link
-                to={session ? '/events' : '/login'}
+                to={user ? '/events' : '/login'}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 transition hover:text-violet-900"
               >
-                <span>{session ? 'View all events' : 'Sign in to book seats'}</span>
+                <span>{user ? 'View all events' : 'Sign in to book seats'}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
@@ -415,10 +417,10 @@ export function LandingPage() {
                 <p className="text-sm text-slate-600">
                   No upcoming events are listed right now.{' '}
                   <Link
-                    to={session ? '/events' : '/login'}
+                    to={user ? '/events' : '/login'}
                     className="font-semibold text-violet-700 hover:underline"
                   >
-                    {session ? 'Explore Events' : 'Sign in to check live schedules'}
+                    {user ? 'Explore Events' : 'Sign in to check live schedules'}
                   </Link>
                 </p>
               </div>
@@ -429,7 +431,7 @@ export function LandingPage() {
                     key={eventItem.id}
                     event={eventItem}
                     onBook={handleCardBook}
-                    actionLabel={session ? 'Book Tickets' : 'Sign in to Book'}
+                    actionLabel={user ? 'Book Tickets' : 'Sign in to Book'}
                   />
                 ))}
               </div>
@@ -448,10 +450,10 @@ export function LandingPage() {
                   </h2>
                 </div>
                 <Link
-                  to={session ? '/events' : '/login'}
+                  to={user ? '/events' : '/login'}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 transition hover:text-violet-900"
                 >
-                  <span>{session ? 'Browse all events' : 'Sign in to browse'}</span>
+                  <span>{user ? 'Browse all events' : 'Sign in to browse'}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -460,7 +462,7 @@ export function LandingPage() {
                 {CATEGORY_EXPLORE_ITEMS.map((item) => (
                   <Link
                     key={item.category}
-                    to={session ? `/events?category=${encodeURIComponent(item.category)}` : '/login'}
+                    to={user ? `/events?category=${encodeURIComponent(item.category)}` : '/login'}
                     className="group overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs transition duration-200 hover:-translate-y-1 hover:border-violet-300 hover:shadow-md"
                   >
                     <div className="aspect-[16/10] overflow-hidden bg-slate-100">
@@ -509,7 +511,7 @@ export function LandingPage() {
                   </div>
 
                   <Link
-                    to={session || item.to === '/register' ? item.to : '/login'}
+                    to={user || item.to === '/register' ? item.to : '/login'}
                     className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-violet-700 transition hover:text-violet-900"
                   >
                     <span>{item.ctaLabel}</span>
@@ -547,17 +549,17 @@ export function LandingPage() {
 
                 <div className="flex flex-wrap gap-3">
                   <Link
-                    to={session ? '/events' : '/register'}
+                    to={user ? '/events' : '/register'}
                     className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-indigo-950 shadow-sm transition hover:bg-violet-50"
                   >
-                    <span>{session ? 'Explore Events' : 'Create free account'}</span>
+                    <span>{user ? 'Explore Events' : 'Create free account'}</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                   <Link
-                    to={session ? '/home' : '/login'}
+                    to={user ? '/home' : '/login'}
                     className="inline-flex items-center rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
                   >
-                    {session ? 'Go to Home' : 'Sign in'}
+                    {user ? 'Go to Home' : 'Sign in'}
                   </Link>
                 </div>
               </div>
@@ -568,7 +570,7 @@ export function LandingPage() {
 
       <Footer />
 
-      {session && selectedEvent && (
+      {user && selectedEvent && (
         <BookingDialog
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}

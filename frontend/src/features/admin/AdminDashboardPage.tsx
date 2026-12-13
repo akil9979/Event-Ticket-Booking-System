@@ -19,7 +19,7 @@ import { EventFormDialog } from './EventFormDialog'
 import { EventManagementTable } from './EventManagementTable'
 
 export function AdminDashboardPage() {
-  const { session, logout } = useAuth()
+  const { user, sessionVersion, handleUnauthorized } = useAuth()
   const navigate = useNavigate()
   const [events, setEvents] = useState<EventItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -32,18 +32,23 @@ export function AdminDashboardPage() {
   const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null)
 
   async function load(appliedFilters = activeFilters) {
-    if (!session) return
+    if (!user) return
 
+    const requestSessionVersion = sessionVersion
     setLoading(true)
     try {
       const data = appliedFilters
-        ? await searchEvents(session.token, appliedFilters)
-        : await fetchEvents(session.token)
+        ? await searchEvents(appliedFilters)
+        : await fetchEvents()
       setEvents(data)
       setError('')
     } catch (err) {
-      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        if (logout(session.token)) navigate('/login')
+      if (err instanceof ApiError && err.status === 401) {
+        if (handleUnauthorized(requestSessionVersion)) navigate('/login')
+        return
+      }
+      if (err instanceof ApiError && err.status === 403) {
+        navigate('/events')
         return
       }
       setError((err as Error).message)
@@ -54,7 +59,7 @@ export function AdminDashboardPage() {
 
   useEffect(() => {
     void load()
-  }, [])
+  }, [sessionVersion])
 
   function search(searchEvent: FormEvent<HTMLFormElement>) {
     searchEvent.preventDefault()
@@ -69,12 +74,12 @@ export function AdminDashboardPage() {
   }
 
   async function save(payload: EventPayload) {
-    if (!session) return
+    if (!user) return
 
     if (formEvent) {
-      await updateEvent(session.token, formEvent.id, payload)
+      await updateEvent(formEvent.id, payload)
     } else {
-      await createEvent(session.token, payload)
+      await createEvent(payload)
     }
 
     setFormEvent(undefined)
@@ -83,18 +88,18 @@ export function AdminDashboardPage() {
   }
 
   async function saveSeats(seats: number) {
-    if (!session || !seatsEvent) return
+    if (!user || !seatsEvent) return
 
-    await addSeats(session.token, seatsEvent.id, seats)
+    await addSeats(seatsEvent.id, seats)
     setSeatsEvent(null)
     setNotice('Seats added successfully.')
     await load()
   }
 
   async function remove() {
-    if (!session || !deleteTarget) return
+    if (!user || !deleteTarget) return
 
-    await deleteEvent(session.token, deleteTarget.id)
+    await deleteEvent(deleteTarget.id)
     setDeleteTarget(null)
     setNotice('Event deleted successfully.')
     await load()

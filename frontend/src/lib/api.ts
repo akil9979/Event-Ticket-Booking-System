@@ -19,14 +19,13 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: RequestInit = {}, token?: string | null): Promise<T> {
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   try {
     const response = await fetch(`${baseUrl}${path}`, {
       ...options,
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers,
       },
     })

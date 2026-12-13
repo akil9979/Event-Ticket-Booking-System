@@ -135,6 +135,7 @@ describe('Authentication regression tests', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /discover upcoming events/i })).toBeInTheDocument()
     })
+    expect(await screen.findByText(/no upcoming events found/i)).toBeInTheDocument()
 
     expect(fetchSpy).toHaveBeenNthCalledWith(
       2,
@@ -144,6 +145,11 @@ describe('Authentication regression tests', () => {
         credentials: 'include',
         body: JSON.stringify({ email: 'ada@example.com', password: 'StrongPass123!' }),
       }),
+    )
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      3,
+      '/api/events',
+      expect.objectContaining({ credentials: 'include' }),
     )
     expect(fetchSpy.mock.calls[2]?.[1]?.headers).not.toHaveProperty('Authorization')
     expect(localStorage.getItem('event-session')).toBeNull()
@@ -374,7 +380,7 @@ describe('Authentication regression tests', () => {
     expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument()
   })
 
-  it('keeps the ADMIN role when restoring a cookie session and blocks USER from /admin', async () => {
+  it('keeps the ADMIN role when restoring a cookie session', async () => {
     vi.spyOn(globalThis, 'fetch')
       .mockReturnValueOnce(jsonResponse(makeUser('Ada Admin', 'ADMIN')))
       .mockReturnValueOnce(jsonResponse([]))
@@ -383,6 +389,17 @@ describe('Authentication regression tests', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: /event management/i })).toBeInTheDocument()
+  })
+
+  it('blocks USER role from /admin and redirects to /events', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser('Ada Lovelace', 'USER')))
+      .mockReturnValueOnce(jsonResponse([]))
+    window.history.pushState({}, '', '/admin')
+
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: /discover upcoming events/i })).toBeInTheDocument()
   })
 
   it('supports password visibility toggling and navigating back to the landing page on sign in and register', async () => {

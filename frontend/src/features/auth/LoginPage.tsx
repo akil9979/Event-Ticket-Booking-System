@@ -1,16 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, Ticket } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import eventCollage from '../../assets/event-collage.jpg'
-import { loginUser } from './auth.api'
+import { cookieLogin } from './auth.api'
 import { useAuth } from './AuthContext'
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { status, login } = useAuth()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+
+  if (status === 'authenticated') {
+    return <Navigate to="/events" replace />
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,8 +30,8 @@ export function LoginPage() {
     setError('')
     setBusy(true)
     try {
-      const session = await loginUser({ email, password })
-      login(session)
+      const authenticatedUser = await cookieLogin({ email, password })
+      login(authenticatedUser)
       navigate('/events')
     } catch (err) {
       setError((err as Error).message)

@@ -7,11 +7,6 @@ export type User = {
   role: 'USER' | 'ADMIN'
 }
 
-export type Session = {
-  token: string
-  user: User
-}
-
 export function registerUser(payload: { name: string; email: string; password: string }) {
   return api<User>('/auth/register', {
     method: 'POST',
@@ -19,19 +14,16 @@ export function registerUser(payload: { name: string; email: string; password: s
   })
 }
 
-export function loginUser(payload: { email: string; password: string }) {
-  return api<Session>('/auth/login', {
+export async function cookieLogin(payload: { email: string; password: string }): Promise<User> {
+  const result = await api<{ user: User }>('/auth/cookie-login', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
+  return result.user
 }
 
-export function cookieLogin(payload: { email: string; password: string }) {
-  return api<User>('/auth/cookie-login', { method: 'POST', body: JSON.stringify(payload) })
-}
-
-export function fetchCurrentUser() {
-  return api<User>('/auth/me')
+export function fetchCurrentUser(signal?: AbortSignal) {
+  return api<User>('/auth/me', { signal })
 }
 
 export function logoutUser() {

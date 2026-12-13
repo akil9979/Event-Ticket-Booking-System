@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthContext'
 
 export function Footer() {
-  const { session } = useAuth()
+  const { user } = useAuth()
 
   return (
     <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3">
         <div>
-          <Link to={session ? '/home' : '/'} className="inline-flex items-center gap-2 font-bold text-white">
+          <Link to={user ? '/home' : '/'} className="inline-flex items-center gap-2 font-bold text-white">
             <span className="rounded-xl bg-linear-to-br from-indigo-600 to-violet-600 p-1.5 text-white">
               <Ticket className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -39,7 +39,7 @@ export function Footer() {
                 My Bookings
               </Link>
             </li>
-            {session?.user.role === 'ADMIN' && (
+            {user?.role === 'ADMIN' && (
               <li>
                 <Link to="/admin" className="text-slate-300 transition hover:text-white">
                   Admin Dashboard

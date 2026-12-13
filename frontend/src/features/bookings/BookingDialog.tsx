@@ -21,7 +21,7 @@ type BookingDialogProps = {
 
 export function BookingDialog({ event, onClose, onSuccess }: BookingDialogProps) {
   const navigate = useNavigate()
-  const { session, logout } = useAuth()
+  const { user, sessionVersion, handleUnauthorized } = useAuth()
   const [quantityInput, setQuantityInput] = useState('1')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -53,24 +53,25 @@ export function BookingDialog({ event, onClose, onSuccess }: BookingDialogProps)
 
   async function handleSubmit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault()
-    if (submittingRef.current || !session) return
+    if (submittingRef.current || !user) return
 
     if (!isWholePositive) {
       setError(`Enter a whole number between 1 and ${event.availableSeats}.`)
       return
     }
 
+    const requestSessionVersion = sessionVersion
     submittingRef.current = true
     setSubmitting(true)
     setError('')
 
     try {
-      const booking = await createBooking(session.token, event.id, parsedQuantity)
+      const booking = await createBooking(event.id, parsedQuantity)
       setConfirmedBooking(booking)
       await onSuccess()
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        if (logout(session.token)) navigate('/login')
+        if (handleUnauthorized(requestSessionVersion)) navigate('/login')
         return
       }
       setError((err as Error).message)
