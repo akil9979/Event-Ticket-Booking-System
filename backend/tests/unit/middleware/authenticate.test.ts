@@ -57,6 +57,26 @@ describe("authenticate middleware", () => {
     expect(response.body).toEqual({ message: "Unauthorized" });
   });
 
+  it("rejects a malformed authentication cookie", async () => {
+    const response = await request(app).get("/protected").set("Cookie", "evently_auth=not-a-valid-jwt");
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ message: "Unauthorized" });
+  });
+
+  it("rejects an expired authentication cookie", async () => {
+    const token = jwt.sign({ role: "USER" }, getJwtSecret(), {
+      algorithm: "HS256",
+      expiresIn: -10,
+      subject: randomUUID(),
+    });
+
+    const response = await request(app).get("/protected").set("Cookie", `evently_auth=${token}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({ message: "Unauthorized" });
+  });
+
   it("rejects an expired token", async () => {
     const token = jwt.sign({ role: "USER" }, getJwtSecret(), {
       algorithm: "HS256",
@@ -195,6 +215,19 @@ describe("authenticate middleware", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ user: { id: userId, role: "USER" } });
+  });
+
+  it("requires a trusted Origin for state-changing cookie-authenticated requests", async () => {
+    const token = jwt.sign({ role: "USER" }, getJwtSecret(), {
+      algorithm: "HS256",
+      expiresIn: "24h",
+      subject: randomUUID(),
+    });
+
+    const response = await request(app).post("/protected").set("Cookie", `evently_auth=${token}`);
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({ message: "Forbidden" });
   });
 
   it("allows a valid ADMIN token and exposes authenticated user info downstream", async () => {
