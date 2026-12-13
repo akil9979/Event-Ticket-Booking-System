@@ -23,6 +23,7 @@ export async function api<T>(path: string, options: RequestInit = {}, token?: st
   try {
     const response = await fetch(`${baseUrl}${path}`, {
       ...options,
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

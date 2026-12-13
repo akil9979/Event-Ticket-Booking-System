@@ -25,3 +25,15 @@ export function loginUser(payload: { email: string; password: string }) {
     body: JSON.stringify(payload),
   })
 }
+
+export function cookieLogin(payload: { email: string; password: string }) {
+  return api<User>('/auth/cookie-login', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function fetchCurrentUser() {
+  return api<User>('/auth/me')
+}
+
+export function logoutUser() {
+  return api<{ message: string }>('/auth/logout', { method: 'POST' })
+}

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { resolveApiBaseUrl } from './api'
+import { describe, expect, it, vi } from 'vitest'
+import { api, resolveApiBaseUrl } from './api'
 
 describe('resolveApiBaseUrl', () => {
   it('defaults to /api when unset or blank', () => {
@@ -26,4 +26,18 @@ describe('resolveApiBaseUrl', () => {
       'https://evently-backend-9zfw.onrender.com/api',
     )
   })
+})
+
+it('includes same-origin cookies without adding an Authorization header', async () => {
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(JSON.stringify({ id: 'u-1' }), { status: 200 }),
+  )
+
+  await api('/auth/me')
+
+  expect(fetchSpy).toHaveBeenCalledWith(
+    '/api/auth/me',
+    expect.objectContaining({ credentials: 'include' }),
+  )
+  expect(fetchSpy.mock.calls[0]?.[1]?.headers).not.toHaveProperty('Authorization')
 })
