@@ -83,3 +83,10 @@ export function getCorsOrigin(): string | undefined {
 
   return environment.CORS_ORIGIN;
 }
+
+export function validateStartupEnvironment() {
+  const environment = getEnvironment();
+  getJwtSecret();
+  getCorsOrigin();
+  return environment;
+}

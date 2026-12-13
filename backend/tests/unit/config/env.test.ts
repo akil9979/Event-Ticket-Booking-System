@@ -9,7 +9,7 @@ describe("startup environment validation", () => {
 
   it("throws when JWT_SECRET is missing in development startup", () => {
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("JWT_SECRET", "");
+    vi.stubEnv("JWT_SECRET", undefined);
 
     expect(() => validateStartupEnvironment()).toThrow(
       "JWT_SECRET is required when signing or verifying JWTs.",
@@ -19,7 +19,7 @@ describe("startup environment validation", () => {
 
   it("throws when TEST_JWT_SECRET is missing in test startup", () => {
     vi.stubEnv("NODE_ENV", "test");
-    vi.stubEnv("TEST_JWT_SECRET", "");
+    vi.stubEnv("TEST_JWT_SECRET", undefined);
 
     expect(() => validateStartupEnvironment()).toThrow(
       "TEST_JWT_SECRET is required when signing or verifying JWTs.",
