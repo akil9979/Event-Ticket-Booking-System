@@ -48,6 +48,25 @@ describe("authenticate middleware", () => {
     expect(response.body).toEqual({ message: "Unauthorized" });
   });
 
+  it.each(["Basic dXNlcjpwYXNz", "Bearer", "Bearer token extra"])(
+    "does not fall back to a valid cookie when Authorization is malformed",
+    async (authorizationHeader) => {
+      const cookieToken = jwt.sign({ role: "USER" }, getJwtSecret(), {
+        algorithm: "HS256",
+        expiresIn: "24h",
+        subject: randomUUID(),
+      });
+
+      const response = await request(app)
+        .post("/protected")
+        .set("Authorization", authorizationHeader)
+        .set("Cookie", `evently_auth=${cookieToken}`);
+
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({ message: "Unauthorized" });
+    },
+  );
+
   it("rejects an invalid token", async () => {
     const response = await request(app)
       .get("/protected")
