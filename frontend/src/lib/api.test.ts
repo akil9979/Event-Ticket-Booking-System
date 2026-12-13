@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import vercelConfig from '../../vercel.json'
 import { api, resolveApiBaseUrl } from './api'
 
 describe('resolveApiBaseUrl', () => {
@@ -41,4 +42,21 @@ it('includes same-origin cookies without adding an Authorization header', async 
   )
   expect(fetchSpy.mock.calls[0]?.[1]?.headers).not.toHaveProperty('Authorization')
   expect(api.length).toBeLessThanOrEqual(2)
+})
+
+describe('vercel production proxy configuration', () => {
+  it('rewrites /api/* to the Render backend before the SPA fallback and disables API caching', () => {
+    expect(vercelConfig.rewrites[0]).toEqual({
+      source: '/api/(.*)',
+      destination: 'https://evently-backend-9zfw.onrender.com/api/$1',
+    })
+    expect(vercelConfig.rewrites[1]).toEqual({
+      source: '/(.*)',
+      destination: '/index.html',
+    })
+    expect(vercelConfig.headers).toContainEqual({
+      source: '/api/(.*)',
+      headers: [{ key: 'Cache-Control', value: 'no-store' }],
+    })
+  })
 })
