@@ -2,13 +2,13 @@
 
 ## Required evidence
 
-- [x] README with architecture, setup, APIs, testing, security, and **My AI Usage**.
-- [x] Detailed report in `docs/TEST_REPORT.md`.
+- [x] README with architecture, setup, APIs, testing, security, and **My AI Usage** (including Antigravity disclosure).
+- [x] Detailed report in `docs/TEST_REPORT.md` (including backend 191/191, frontend 65/65, local Chrome, and live production verification).
 - [x] Eleven genuine desktop screenshots in `docs/screenshots/`, with reviewed paths and captions in README.
-- [ ] Genuine mobile responsive-layout and post-booking-success screenshots still need to be captured.
+- [ ] Genuine mobile responsive-layout and post-booking-success screenshots still need to be captured (verified interactively in live Chrome at `375x812` and `1280x800`).
 - [x] Project-author AI-use disclosure and reflection in the **My AI Usage** section.
-- [x] Five complete closed Codex JSONL records and the supplied ChatGPT public share link are indexed in `prompts/`.
-- [ ] Export the Evently Codex session that was active during this audit after it closes; add a local ChatGPT export only if the assessment requires one rather than the supplied public link.
+- [x] Five complete closed Codex JSONL records, one Antigravity JSONL snapshot (`prompts/antigravity/`), and the supplied ChatGPT public share link are indexed in `prompts/`.
+- [ ] Export the Evently Codex session that was active during the earlier audit after it closes; refresh the Antigravity session snapshot after final closure if required.
 - [x] AI co-author trailers on current documentation and nearly all implementation commits.
 - [x] `.gitignore` excludes local environment files, build output, coverage, logs, and dependencies.
 - [ ] Check `git status --short` immediately before publishing/bundling.

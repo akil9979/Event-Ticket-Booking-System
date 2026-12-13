@@ -51,6 +51,23 @@ Live Chrome automation verified the running local stack (`http://localhost:5173`
 - **Authorization & workflows:** Direct `/admin` access as `USER` redirected to `/events`. As `ADMIN`, created `COOKIE-2027` (`Cookie Auth Gala`, `₹500.00`, 10 seats → `201`), edited price to `₹600.00` (`200`), added 5 seats (`15` available → `200`), and created/deleted `DEL-2027` (`201`/`204`). As `USER`, booked 2 tickets (`₹1,200.00`, seats `15 → 13` → `201`), verified `CONFIRMED` status in `/my-bookings`, cancelled (`200` → `CANCELLED`), and verified seats restored (`13 → 15`).
 - **Responsive UI & diagnostics:** Checked desktop (`1280x800`) and mobile (`375x812`) layouts with no horizontal overflow or clipped dialogs. Zero console errors, zero uncaught exceptions, and zero unexpected 4xx/5xx responses occurred after configuring local `JWT_SECRET`.
 
+## Live production verification
+
+Verified against the live coordinated deployment (`dc4c17b`) at `https://event-ticket-booking-system-beige.vercel.app/` (Vercel proxy) and `https://evently-backend-9zfw.onrender.com` (Render backend):
+
+- **Proxy, CSRF & SPA checks:**
+  - `GET https://event-ticket-booking-system-beige.vercel.app/api/health` returned `200` with `Cache-Control: no-store`.
+  - `POST https://event-ticket-booking-system-beige.vercel.app/api/auth/cookie-login` and `POST .../api/auth/logout` with untrusted `Origin: https://untrusted.example` returned `403` (`{"message":"Forbidden"}`) with `Cache-Control: no-store`.
+  - Direct GET requests to `/login`, `/events`, `/my-bookings`, and `/admin` returned `200 text/html; charset=utf-8` (confirming `/api/*` rewrite precedence ahead of the SPA fallback).
+  - Backward-compatible Bearer auth (`POST /api/auth/login`, `GET /api/auth/me`, `GET /api/events`) returned `200` with `Cache-Control: no-store` on Render.
+- **Live Chrome production verification (`prod-demo-1797158905000@example.com`, isolated context):**
+  - **Registration & same-origin cookie login:** Registration returned `201`. `POST https://event-ticket-booking-system-beige.vercel.app/api/auth/cookie-login` (`sec-fetch-site: same-origin`) returned `200` with `{ user }` (no `token` field), `Cache-Control: no-store`, and `Set-Cookie: evently_auth=...; Max-Age=86400; Path=/; Expires=...; HttpOnly; Secure; SameSite=Lax` (no `Domain=` attribute / host-only).
+  - **First-party cookies & no Bearer headers:** Zero requests were sent directly to `evently-backend-9zfw.onrender.com`, and all `/api/*` requests sent the `evently_auth` cookie with no `Authorization` header.
+  - **Refresh, multi-tab sync & route guards:** Refreshing `/events` and `/my-bookings` and opening a second tab to `/events` restored sessions via `GET /api/auth/me` (`200`) without flashing `/login`. Cross-tab logout in Tab 2 (`POST /api/auth/logout` → `200`) automatically signed out Tab 1; cross-tab login in Tab 2 automatically synchronized Tab 1 to `/events`. Direct `/admin` navigation as `USER` redirected to `/events`.
+  - **Booking, cancellation & seat restoration:** Booked 1 ticket for `Cookie Auth Gala` (`15 → 14` seats, `201`), verified `CONFIRMED` in `/my-bookings`, cancelled (`200` → `CANCELLED`), and verified seats restored (`14 → 15`).
+  - **Responsive UI & diagnostics:** Verified desktop (`1280x800`) and mobile (`375x812`) layouts cleanly with 0 console errors, 0 console warnings, and 0 unexpected network errors.
+  - **Production limitations:** `chrome_devtools/evaluate_script` was denied by local MCP permission settings (manual DevTools Application storage check instructions are included in the deployment report); production `ADMIN` CRUD was not executed directly to avoid modifying production data/roles without direct production DB access.
+
 ### Reviewed screenshot evidence
 
 Eleven desktop captures from earlier verification are stored under `docs/screenshots/`. Mobile responsive layouts and post-booking confirmation were verified interactively in live Chrome during this migration pass.

@@ -87,6 +87,13 @@ Because the Render backend preserves backward-compatible Bearer authentication a
 1. **Frontend-only rollback (fastest):** In the Vercel dashboard, promote the previous production deployment. If rolling back to a pre-cookie-auth frontend build that requires direct Render calls, restore `VITE_API_BASE_URL=https://evently-backend-9zfw.onrender.com/api` and redeploy that commit. Because the backend retains backward-compatible Bearer auth (`POST /api/auth/login` and `Authorization: Bearer <JWT>`), the previous frontend continues working against the updated backend.
 2. **Backend rollback (if needed):** In the Render dashboard under **Events** / **Deploys**, roll back the Render service to the previous verified deploy. Only roll back the database if a migration was applied and is incompatible (this cookie-auth migration introduces no database schema changes).
 
+### Verified deployment & rollback record (`2026-12-13`)
+
+| Service | Current live deployment | Previous rollback target |
+| --- | --- | --- |
+| Render backend (`evently-backend`) | Commit `dc4c17b` (Deploy `dep-dcf79s95efls73ed2lqg`, `Live`) | Commit `b787778` (Deploy `dep-dcf2b4dg1s2s7396mi80`) |
+| Vercel frontend (`event-ticket-booking-system`) | Commit `dc4c17b` (Deployment `dpl_Hj7qkGM1ppS9DFsaGHsmqbexiAiR`, `VITE_API_BASE_URL=/api`) | Commit `d981459` (Deployment `2waauzdjjeAUJ4nndSQ3v6GVXTDt`, `https://event-ticket-booking-system-gjfexbmps-akilrizwani627-3794.vercel.app`) |
+
 Keep all secrets private: manage `DATABASE_URL` and `JWT_SECRET` strictly in provider dashboards and never commit `.env` files.
 
 ## Provider references
