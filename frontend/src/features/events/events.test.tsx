@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
@@ -225,6 +225,44 @@ describe('Event discovery and filtering regression tests', () => {
       expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
     })
     expect(sessionStorage.getItem('event-session')).toBeNull()
+  })
+
+  it('does not clear a newer session when an older request returns HTTP 401', async () => {
+    const originalSession = {
+      token: makeToken(),
+      user: { id: 'u-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'USER' as const },
+    }
+    const newerSession = {
+      token: makeToken(),
+      user: { id: 'u-2', name: 'Grace Hopper', email: 'grace@example.com', role: 'USER' as const },
+    }
+    let resolveRequest!: (value: Response) => void
+    const pendingRequest = new Promise<Response>((resolve) => {
+      resolveRequest = resolve
+    })
+
+    localStorage.setItem('event-session', JSON.stringify(originalSession))
+    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(pendingRequest)
+
+    render(<App />)
+
+    localStorage.setItem('event-session', JSON.stringify(newerSession))
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'event-session',
+          newValue: JSON.stringify(newerSession),
+          storageArea: localStorage,
+          url: window.location.href,
+        }),
+      )
+    })
+    resolveRequest(jsonResponse({ message: 'Token expired' }, 401))
+
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('event-session') || 'null')).toEqual(newerSession)
+    })
+    expect(screen.getByText('Grace Hopper')).toBeInTheDocument()
   })
 
   it('ignores stale network responses when a newer request resolves first', async () => {

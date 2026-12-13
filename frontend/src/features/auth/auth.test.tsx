@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { AuthProvider, useAuth } from './AuthContext'
 
 function makeToken(expOffsetSeconds = 3600) {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
@@ -24,9 +25,34 @@ function jsonResponse(body: unknown, status = 200) {
   )
 }
 
+function makeSession(name = 'Ada Lovelace', role: 'USER' | 'ADMIN' = 'USER') {
+  return {
+    token: makeToken(),
+    user: { id: 'u-1', name, email: 'ada@example.com', role },
+  }
+}
+
+function AuthState() {
+  const { session } = useAuth()
+
+  return <p>{session ? session.user.name : 'Signed out'}</p>
+}
+
+function dispatchStorageEvent(newValue: string | null) {
+  window.dispatchEvent(
+    new StorageEvent('storage', {
+      key: 'event-session',
+      newValue,
+      storageArea: localStorage,
+      url: window.location.href,
+    }),
+  )
+}
+
 describe('Authentication regression tests', () => {
   beforeEach(() => {
     sessionStorage.clear()
+    localStorage.clear()
     window.history.pushState({}, '', '/register')
   })
 
@@ -98,7 +124,7 @@ describe('Authentication regression tests', () => {
     expect(sessionStorage.getItem('event-session')).toBeNull()
   })
 
-  it('logs in, persists session, and navigates to events dashboard', async () => {
+  it('logs in, persists the session in localStorage, and navigates to events dashboard', async () => {
     const token = makeToken()
     vi.spyOn(globalThis, 'fetch')
       .mockReturnValueOnce(
@@ -122,10 +148,11 @@ describe('Authentication regression tests', () => {
       expect(screen.getByRole('heading', { name: /discover upcoming events/i })).toBeInTheDocument()
     })
 
-    expect(JSON.parse(sessionStorage.getItem('event-session') || 'null')).toEqual({
+    expect(JSON.parse(localStorage.getItem('event-session') || 'null')).toEqual({
       token,
       user: { id: 'u-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'USER' },
     })
+    expect(sessionStorage.getItem('event-session')).toBeNull()
   })
 
   it('redirects unauthenticated visitors from /events to /login', () => {
@@ -136,9 +163,9 @@ describe('Authentication regression tests', () => {
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
   })
 
-  it('restores a valid session from sessionStorage and logs out cleanly', async () => {
+  it('restores a valid session from localStorage and logs out cleanly', async () => {
     const token = makeToken()
-    sessionStorage.setItem(
+    localStorage.setItem(
       'event-session',
       JSON.stringify({
         token,
@@ -157,12 +184,12 @@ describe('Authentication regression tests', () => {
     await user.click(screen.getByRole('button', { name: /logout/i }))
 
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
-    expect(sessionStorage.getItem('event-session')).toBeNull()
+    expect(localStorage.getItem('event-session')).toBeNull()
   })
 
   it('rejects and clears an expired JWT session on startup', () => {
     const expiredToken = makeToken(-60)
-    sessionStorage.setItem(
+    localStorage.setItem(
       'event-session',
       JSON.stringify({
         token: expiredToken,
@@ -174,17 +201,74 @@ describe('Authentication regression tests', () => {
     render(<App />)
 
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
-    expect(sessionStorage.getItem('event-session')).toBeNull()
+    expect(localStorage.getItem('event-session')).toBeNull()
   })
 
   it('rejects and clears malformed session data in sessionStorage', () => {
-    sessionStorage.setItem('event-session', JSON.stringify({ token: 'not-a-jwt' }))
+    localStorage.setItem('event-session', JSON.stringify({ token: 'not-a-jwt' }))
     window.history.pushState({}, '', '/events')
 
     render(<App />)
 
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
+    expect(localStorage.getItem('event-session')).toBeNull()
+  })
+
+  it('migrates a valid legacy sessionStorage session to localStorage', () => {
+    const session = makeSession()
+    sessionStorage.setItem('event-session', JSON.stringify(session))
+    window.history.pushState({}, '', '/events')
+
+    render(<App />)
+
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('event-session') || 'null')).toEqual(session)
     expect(sessionStorage.getItem('event-session')).toBeNull()
+  })
+
+  it('synchronizes a login from another tab', async () => {
+    render(
+      <AuthProvider>
+        <AuthState />
+      </AuthProvider>,
+    )
+    const session = makeSession('Grace Hopper')
+
+    localStorage.setItem('event-session', JSON.stringify(session))
+    await act(async () => {
+      dispatchStorageEvent(JSON.stringify(session))
+    })
+
+    expect(await screen.findByText('Grace Hopper')).toBeInTheDocument()
+  })
+
+  it('synchronizes a logout from another tab and clears legacy session data', async () => {
+    const session = makeSession()
+    localStorage.setItem('event-session', JSON.stringify(session))
+    sessionStorage.setItem('event-session', JSON.stringify(session))
+
+    render(
+      <AuthProvider>
+        <AuthState />
+      </AuthProvider>,
+    )
+
+    localStorage.removeItem('event-session')
+    await act(async () => {
+      dispatchStorageEvent(null)
+    })
+
+    expect(await screen.findByText('Signed out')).toBeInTheDocument()
+    expect(sessionStorage.getItem('event-session')).toBeNull()
+  })
+
+  it('keeps the ADMIN role when restoring a local session', () => {
+    localStorage.setItem('event-session', JSON.stringify(makeSession('Ada Admin', 'ADMIN')))
+    window.history.pushState({}, '', '/admin')
+
+    render(<App />)
+
+    expect(screen.getByRole('heading', { name: /event management/i })).toBeInTheDocument()
   })
 
   it('supports password visibility toggling and navigating back to the landing page on sign in and register', async () => {
