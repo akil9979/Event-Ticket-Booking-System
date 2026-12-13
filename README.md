@@ -2,6 +2,10 @@
 
 Evently is a full-stack event ticket booking system built for the Incubyte Software Craftsperson Apprenticeship assessment. Users discover upcoming events, reserve tickets with live inventory, review booking history, and cancel eligible bookings. Administrators manage events and seat capacity through a protected dashboard.
 
+## Live application
+
+- **Live Demo (Frontend):** [https://event-ticket-booking-system-beige.vercel.app/](https://event-ticket-booking-system-beige.vercel.app/)
+
 ## Features
 
 ### Regular users
