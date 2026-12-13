@@ -257,7 +257,7 @@ describe('Event discovery and filtering regression tests', () => {
         }),
       )
     })
-    resolveRequest(jsonResponse({ message: 'Token expired' }, 401))
+    resolveRequest(await jsonResponse({ message: 'Token expired' }, 401))
 
     await waitFor(() => {
       expect(JSON.parse(localStorage.getItem('event-session') || 'null')).toEqual(newerSession)

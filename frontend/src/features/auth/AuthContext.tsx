@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from './auth.api'
 
 const STORAGE_KEY = 'event-session'
@@ -6,7 +6,7 @@ const STORAGE_KEY = 'event-session'
 type AuthContextValue = {
   session: Session | null
   login: (nextSession: Session) => void
-  logout: () => void
+  logout: (expectedToken?: string) => boolean
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -40,32 +40,79 @@ function isValidSession(value: unknown): value is Session {
   )
 }
 
-function readSession(): Session | null {
-  const raw = sessionStorage.getItem(STORAGE_KEY)
+function parseSession(raw: string | null): Session | null {
   if (!raw) return null
 
   try {
     const parsed: unknown = JSON.parse(raw)
     if (isValidSession(parsed)) return parsed
   } catch {
-    // Fall through to remove malformed session
+    // Treat malformed storage as an unauthenticated session.
   }
 
-  sessionStorage.removeItem(STORAGE_KEY)
   return null
+}
+
+function readSession(): Session | null {
+  const storedSession = parseSession(localStorage.getItem(STORAGE_KEY))
+  if (storedSession) {
+    sessionStorage.removeItem(STORAGE_KEY)
+    return storedSession
+  }
+
+  if (localStorage.getItem(STORAGE_KEY) !== null) {
+    localStorage.removeItem(STORAGE_KEY)
+    sessionStorage.removeItem(STORAGE_KEY)
+    return null
+  }
+
+  const legacySession = parseSession(sessionStorage.getItem(STORAGE_KEY))
+  sessionStorage.removeItem(STORAGE_KEY)
+  if (!legacySession) return null
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(legacySession))
+  return legacySession
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(readSession)
 
+  useEffect(() => {
+    function syncSession(event: StorageEvent) {
+      if (event.storageArea !== localStorage || (event.key !== STORAGE_KEY && event.key !== null)) {
+        return
+      }
+
+      const nextSession = event.key === null ? null : parseSession(event.newValue)
+      if (!nextSession && event.newValue !== null) {
+        localStorage.removeItem(STORAGE_KEY)
+      }
+
+      sessionStorage.removeItem(STORAGE_KEY)
+      setSession(nextSession)
+    }
+
+    window.addEventListener('storage', syncSession)
+    return () => window.removeEventListener('storage', syncSession)
+  }, [])
+
   function login(nextSession: Session) {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession))
+    sessionStorage.removeItem(STORAGE_KEY)
     setSession(nextSession)
   }
 
-  function logout() {
+  function logout(expectedToken?: string) {
+    const storedSession = parseSession(localStorage.getItem(STORAGE_KEY))
+    if (expectedToken && storedSession?.token !== expectedToken) return false
+
+    localStorage.removeItem(STORAGE_KEY)
     sessionStorage.removeItem(STORAGE_KEY)
-    setSession(null)
+    setSession((currentSession) => {
+      if (expectedToken && currentSession?.token !== expectedToken) return currentSession
+      return null
+    })
+    return true
   }
 
   return <AuthContext.Provider value={{ session, login, logout }}>{children}</AuthContext.Provider>

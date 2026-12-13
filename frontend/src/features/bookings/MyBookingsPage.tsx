@@ -31,8 +31,7 @@ export function MyBookingsPage() {
       setError('')
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        logout()
-        navigate('/login')
+        if (logout(session.token)) navigate('/login')
         return
       }
       setError((err as Error).message)
@@ -55,8 +54,7 @@ export function MyBookingsPage() {
       await loadBookings()
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        logout()
-        navigate('/login')
+        if (logout(session.token)) navigate('/login')
         return
       }
       throw err

@@ -185,6 +185,12 @@ Protected endpoints require `Authorization: Bearer <JWT>`.
 
 `GET /api/events/featured` is also implemented for the public landing-page preview. It is not one of the assessment's eleven mandatory endpoints.
 
+## Authentication persistence
+
+After sign-in, Evently stores the existing JWT and safe user profile in browser `localStorage` under `event-session`. This lets a valid session survive refreshes and open tabs on the same origin. The auth context validates the JWT expiry before restoring it, listens for browser `storage` events to synchronize sign-in and sign-out across tabs, and never extends the token's original expiry. A valid legacy `sessionStorage` entry is migrated once; expired, malformed, and logged-out sessions are cleared from both stores.
+
+This is a deliberate frontend-only compatibility change and carries a security trade-off: a token in `localStorage` is readable by JavaScript, so an XSS vulnerability could expose it. A future backend-supported improvement would use short-lived tokens and `HttpOnly`, `Secure` cookies. That would require an intentional API and deployment change; the current implementation preserves the existing bearer-token contract and does not log tokens.
+
 ## Business rules, concurrency, and security
 
 - Event codes are unique. Ticket and seat quantities must be positive whole numbers within PostgreSQL integer limits.
@@ -298,6 +304,6 @@ Original assessment-related AI sessions are preserved separately in `prompts/` f
 
 ## Design decisions and limitations
 
-Direct PostgreSQL queries, a modular monolith, React feature folders, native Fetch, `sessionStorage` session state, controlled administrator promotion, transactional inventory, and CSS/Tailwind visual enhancements keep the assessment scope understandable without unnecessary dependencies or enterprise abstractions.
+Direct PostgreSQL queries, a modular monolith, React feature folders, native Fetch, `localStorage` session state with cross-tab synchronization, controlled administrator promotion, transactional inventory, and CSS/Tailwind visual enhancements keep the assessment scope understandable without unnecessary dependencies or enterprise abstractions.
 
 Known limitations: no payment processing or email notifications; administrator promotion is manual; lint has non-blocking advisories; and the latest automated browser screenshot pass remains pending because the available browsers could not reach the local Vite listener. See [docs/SUBMISSION_CHECKLIST.md](docs/SUBMISSION_CHECKLIST.md).

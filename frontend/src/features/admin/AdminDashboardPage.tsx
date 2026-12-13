@@ -43,8 +43,7 @@ export function AdminDashboardPage() {
       setError('')
     } catch (err) {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
-        logout()
-        navigate('/login')
+        if (logout(session.token)) navigate('/login')
         return
       }
       setError((err as Error).message)

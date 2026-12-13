@@ -70,8 +70,7 @@ export function BookingDialog({ event, onClose, onSuccess }: BookingDialogProps)
       await onSuccess()
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        logout()
-        navigate('/login')
+        if (logout(session.token)) navigate('/login')
         return
       }
       setError((err as Error).message)

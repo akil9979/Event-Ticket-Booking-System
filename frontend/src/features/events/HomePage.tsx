@@ -86,8 +86,7 @@ export function HomePage() {
     } catch (err) {
       if (signal?.aborted) return
       if (err instanceof ApiError && err.status === 401) {
-        logout()
-        navigate('/login')
+        if (logout(session.token)) navigate('/login')
       } else {
         setError((err as Error).message)
       }
