@@ -2,10 +2,13 @@ import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { getJwtSecret } from "../config/env.js";
+import { extractAuthCookie } from "../modules/auth/auth-cookie.js";
+import { requireTrustedOrigin } from "./csrf.js";
 
 declare global {
   namespace Express {
     interface Request {
+      authenticationMethod?: "bearer" | "cookie";
       user?: {
         id: string;
         role: "USER" | "ADMIN";
@@ -34,7 +37,10 @@ function extractBearerToken(authorizationHeader: string | undefined): string | n
 }
 
 export function authenticate(request: Request, response: Response, next: NextFunction) {
-  const token = extractBearerToken(request.headers.authorization);
+  const bearerToken = extractBearerToken(request.headers.authorization);
+  const cookieToken = extractAuthCookie(request.headers.cookie);
+  const token = bearerToken ?? cookieToken;
+
   if (!token) {
     return response.status(401).json({ message: "Unauthorized" });
   }
@@ -55,6 +61,18 @@ export function authenticate(request: Request, response: Response, next: NextFun
     }
 
     request.user = { id: parsed.data.sub, role: parsed.data.role };
+
+    if (cookieToken && !bearerToken) {
+      request.authenticationMethod = "cookie";
+      response.setHeader("Cache-Control", "no-store");
+
+      if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
+        return requireTrustedOrigin(request, response, next);
+      }
+    } else {
+      request.authenticationMethod = "bearer";
+    }
+
     return next();
   } catch {
     return response.status(401).json({ message: "Unauthorized" });

@@ -230,6 +230,24 @@ describe("authenticate middleware", () => {
     expect(response.body).toEqual({ message: "Forbidden" });
   });
 
+  it("allows a state-changing cookie-authenticated request from the trusted local origin", async () => {
+    const userId = randomUUID();
+    const token = jwt.sign({ role: "USER" }, getJwtSecret(), {
+      algorithm: "HS256",
+      expiresIn: "24h",
+      subject: userId,
+    });
+
+    const response = await request(app)
+      .post("/protected")
+      .set("Cookie", `evently_auth=${token}`)
+      .set("Origin", "http://localhost:5173");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ user: { id: userId, role: "USER" } });
+    expect(response.headers["cache-control"]).toBe("no-store");
+  });
+
   it("allows a valid ADMIN token and exposes authenticated user info downstream", async () => {
     const adminId = randomUUID();
     const token = jwt.sign({ role: "ADMIN" }, getJwtSecret(), {

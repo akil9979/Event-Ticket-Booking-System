@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { z } from "zod";
+import { getEnvironment } from "../../config/env.js";
+import { AUTH_COOKIE_NAME, getAuthCookieOptions } from "./auth-cookie.js";
 import { loginUser, registerUser } from "./auth.service.js";
 
 const registrationSchema = z.object({
@@ -50,6 +52,32 @@ export async function login(request: Request, response: Response, next: NextFunc
     }
 
     return response.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function cookieLogin(request: Request, response: Response, next: NextFunction) {
+  response.setHeader("Cache-Control", "no-store");
+
+  const credentials = loginSchema.safeParse(request.body);
+
+  if (!credentials.success) {
+    return response.status(400).json({ message: "Invalid login data" });
+  }
+
+  try {
+    const { email, password } = credentials.data;
+    const result = await loginUser(email, password);
+
+    if (!result) {
+      return response.status(401).json({ message: "Invalid email or password" });
+    }
+
+    const isProduction = getEnvironment().NODE_ENV === "production";
+    response.cookie(AUTH_COOKIE_NAME, result.token, getAuthCookieOptions(isProduction));
+
+    return response.status(200).json({ user: result.user });
   } catch (error) {
     next(error);
   }
