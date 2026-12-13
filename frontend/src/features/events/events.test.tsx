@@ -230,7 +230,8 @@ describe('Event discovery and filtering regression tests', () => {
       resolveStaleRequest = resolve
     })
 
-    vi.spyOn(globalThis, 'fetch')
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
       .mockReturnValueOnce(jsonResponse(originalUser))
       .mockReturnValueOnce(pendingStaleRequest)
       .mockReturnValueOnce(jsonResponse(newerUser))
@@ -239,12 +240,16 @@ describe('Event discovery and filtering regression tests', () => {
     render(<App />)
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2)
+    })
 
     const otherTab = new BroadcastChannel('evently-auth')
     otherTab.postMessage({ type: 'login' })
     otherTab.close()
 
     expect(await screen.findByText('Grace Hopper')).toBeInTheDocument()
+    expect(await screen.findByText(/no upcoming events found/i)).toBeInTheDocument()
 
     await act(async () => {
       resolveStaleRequest(
