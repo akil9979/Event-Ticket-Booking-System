@@ -3,11 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 
-function makeToken(expOffsetSeconds = 3600) {
+function makeToken(
+  expOffsetSeconds = 3600,
+  subject = '11111111-1111-4111-8111-111111111111',
+) {
   const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
   const payload = btoa(
     JSON.stringify({
-      sub: '11111111-1111-4111-8111-111111111111',
+      sub: subject,
       role: 'USER',
       exp: Math.floor(Date.now() / 1000) + expOffsetSeconds,
     }),
@@ -233,13 +236,15 @@ describe('Event discovery and filtering regression tests', () => {
       user: { id: 'u-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'USER' as const },
     }
     const newerSession = {
-      token: makeToken(),
+      token: makeToken(3600, '22222222-2222-4222-8222-222222222222'),
       user: { id: 'u-2', name: 'Grace Hopper', email: 'grace@example.com', role: 'USER' as const },
     }
     let resolveRequest!: (value: Response) => void
     const pendingRequest = new Promise<Response>((resolve) => {
       resolveRequest = resolve
     })
+
+    expect(originalSession.token).not.toBe(newerSession.token)
 
     localStorage.setItem('event-session', JSON.stringify(originalSession))
     vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(pendingRequest)
