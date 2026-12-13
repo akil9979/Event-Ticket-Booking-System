@@ -3,24 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 
-function makeToken() {
-  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const payload = btoa(
-    JSON.stringify({ sub: '11111111-1111-4111-8111-111111111111', role: 'USER', exp: 2_000_000_000 }),
-  )
-  return `${header}.${payload}.signature`
-}
-
-function seedSession() {
-  const token = makeToken()
-  sessionStorage.setItem(
-    'event-session',
-    JSON.stringify({
-      token,
-      user: { id: 'u-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'USER' },
-    }),
-  )
-  return token
+function makeUser() {
+  return {
+    id: 'u-1',
+    name: 'Ada Lovelace',
+    email: 'ada@example.com',
+    role: 'USER' as const,
+  }
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -52,6 +41,7 @@ const cancelledBooking = {
 
 describe('My Bookings', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
     window.history.pushState({}, '', '/my-bookings')
   })
@@ -59,8 +49,10 @@ describe('My Bookings', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('loads booking history and shows historical prices and booking details', async () => {
-    const token = seedSession()
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([confirmedBooking, cancelledBooking]))
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse([confirmedBooking, cancelledBooking]))
 
     render(<App />)
 
@@ -70,15 +62,18 @@ describe('My Bookings', () => {
     expect(screen.getAllByText('City Arena')).toHaveLength(2)
     expect(screen.getByText('CONFIRMED')).toBeInTheDocument()
     expect(screen.getByText('CANCELLED')).toBeInTheDocument()
-    expect(fetchSpy).toHaveBeenCalledWith(
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
       '/api/bookings/me',
-      expect.objectContaining({ headers: expect.objectContaining({ Authorization: `Bearer ${token}` }) }),
+      expect.objectContaining({ credentials: 'include' }),
     )
+    expect(fetchSpy.mock.calls[1]?.[1]?.headers).not.toHaveProperty('Authorization')
   })
 
   it('filters bookings by status', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([confirmedBooking, cancelledBooking]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse([confirmedBooking, cancelledBooking]))
     const user = userEvent.setup()
     render(<App />)
 
@@ -90,8 +85,9 @@ describe('My Bookings', () => {
   })
 
   it('shows an empty booking history with a link to events', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse([]))
     render(<App />)
 
     expect(await screen.findByText(/no bookings yet/i)).toBeInTheDocument()
@@ -99,8 +95,9 @@ describe('My Bookings', () => {
   })
 
   it('shows recoverable API errors and retries the request', async () => {
-    seedSession()
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(jsonResponse({ message: 'Service unavailable' }, 500))
       .mockReturnValueOnce(jsonResponse([]))
     const user = userEvent.setup()
@@ -109,14 +106,15 @@ describe('My Bookings', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable')
     await user.click(screen.getByRole('button', { name: /retry/i }))
     expect(await screen.findByText(/no bookings yet/i)).toBeInTheDocument()
-    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    expect(fetchSpy).toHaveBeenCalledTimes(3)
   })
 
   it('confirms cancellation, prevents duplicate requests, and refreshes history', async () => {
-    seedSession()
     let resolveCancellation!: (value: Response) => void
     const pendingCancellation = new Promise<Response>((resolve) => { resolveCancellation = resolve })
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(jsonResponse([confirmedBooking]))
       .mockImplementationOnce(() => pendingCancellation)
       .mockReturnValueOnce(jsonResponse([{ ...confirmedBooking, status: 'CANCELLED', cancelledAt: '2026-12-03T10:00:00.000Z' }]))
@@ -132,22 +130,23 @@ describe('My Bookings', () => {
     const confirm = within(dialog).getByRole('button', { name: /confirm cancellation/i })
     await user.click(confirm)
     await user.click(confirm)
-    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    expect(fetchSpy).toHaveBeenCalledTimes(3)
 
     resolveCancellation(
       await jsonResponse({ ...confirmedBooking, status: 'CANCELLED', cancelledAt: '2026-12-03T10:00:00.000Z' }),
     )
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(4))
     expect(await screen.findByText(/booking cancelled/i)).toBeInTheDocument()
     expect(screen.getByText('CANCELLED')).toBeInTheDocument()
   })
 
   it('does not offer cancellation for cancelled or started events', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([
-      cancelledBooking,
-      { ...confirmedBooking, id: '33333333-3333-4333-8333-333333333333', event: { ...confirmedBooking.event, startsAt: '2020-01-01T09:00:00.000Z' } },
-    ]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse([
+        cancelledBooking,
+        { ...confirmedBooking, id: '33333333-3333-4333-8333-333333333333', event: { ...confirmedBooking.event, startsAt: '2020-01-01T09:00:00.000Z' } },
+      ]))
     render(<App />)
 
     await screen.findByText('Cancelled Conference')
@@ -155,11 +154,13 @@ describe('My Bookings', () => {
   })
 
   it('logs out when booking history has expired authentication', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse({ message: 'Unauthorized' }, 401))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse({ message: 'Unauthorized' }, 401))
     render(<App />)
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument())
-    expect(sessionStorage.getItem('event-session')).toBeNull()
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
   })
 })

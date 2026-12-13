@@ -40,4 +40,5 @@ it('includes same-origin cookies without adding an Authorization header', async 
     expect.objectContaining({ credentials: 'include' }),
   )
   expect(fetchSpy.mock.calls[0]?.[1]?.headers).not.toHaveProperty('Authorization')
+  expect(api.length).toBeLessThanOrEqual(2)
 })

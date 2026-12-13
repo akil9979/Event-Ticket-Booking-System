@@ -3,16 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 
-function makeToken(expOffsetSeconds = 3600) {
-  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const payload = btoa(
-    JSON.stringify({
-      sub: '11111111-1111-4111-8111-111111111111',
-      role: 'USER',
-      exp: Math.floor(Date.now() / 1000) + expOffsetSeconds,
-    }),
-  )
-  return `${header}.${payload}.signature`
+function makeUser() {
+  return {
+    id: 'u-1',
+    name: 'Ada Lovelace',
+    email: 'ada@example.com',
+    role: 'USER' as const,
+  }
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -22,17 +19,6 @@ function jsonResponse(body: unknown, status = 200) {
       headers: { 'Content-Type': 'application/json' },
     }),
   )
-}
-
-function seedSession(token = makeToken()) {
-  sessionStorage.setItem(
-    'event-session',
-    JSON.stringify({
-      token,
-      user: { id: 'u-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'USER' },
-    }),
-  )
-  return token
 }
 
 const upcomingEvent = {
@@ -77,6 +63,7 @@ const abundantEvent = {
 
 describe('Ticket booking workflow', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
     window.history.pushState({}, '', '/events')
   })
@@ -86,10 +73,9 @@ describe('Ticket booking workflow', () => {
   })
 
   it('displays availability statuses and disables booking for sold-out or started events', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(
-      jsonResponse([abundantEvent, upcomingEvent, soldOutEvent, startedEvent]),
-    )
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse([abundantEvent, upcomingEvent, soldOutEvent, startedEvent]))
 
     render(<App />)
 
@@ -108,8 +94,9 @@ describe('Ticket booking workflow', () => {
   })
 
   it('opens the booking dialog, updates quantity and total price accurately, and closes on Escape', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([upcomingEvent]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse([upcomingEvent]))
     const user = userEvent.setup()
 
     render(<App />)
@@ -146,9 +133,9 @@ describe('Ticket booking workflow', () => {
   })
 
   it('rejects invalid quantities without calling the booking API', async () => {
-    seedSession()
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(jsonResponse([upcomingEvent]))
     const user = userEvent.setup()
 
@@ -163,18 +150,17 @@ describe('Ticket booking workflow', () => {
     await user.click(within(dialog).getByRole('button', { name: /confirm booking/i }))
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/between 1 and 6/i)
-    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
 
     await user.clear(quantityInput)
     await user.type(quantityInput, '9')
     await user.click(within(dialog).getByRole('button', { name: /confirm booking/i }))
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/between 1 and 6/i)
-    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
 
   it('submits booking, prevents duplicate requests, shows confirmation, and refreshes filtered events', async () => {
-    const token = seedSession()
     let resolveBooking!: (value: Response) => void
     const pendingBooking = new Promise<Response>((resolve) => {
       resolveBooking = resolve
@@ -182,6 +168,7 @@ describe('Ticket booking workflow', () => {
 
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(jsonResponse([upcomingEvent]))
       .mockReturnValueOnce(jsonResponse([upcomingEvent]))
       .mockReturnValueOnce(pendingBooking)
@@ -208,16 +195,17 @@ describe('Ticket booking workflow', () => {
     expect(loadingButton).toBeDisabled()
     await user.click(loadingButton)
 
-    expect(fetchSpy).toHaveBeenCalledTimes(3)
+    expect(fetchSpy).toHaveBeenCalledTimes(4)
     expect(fetchSpy).toHaveBeenNthCalledWith(
-      3,
+      4,
       '/api/events/evt-1/book',
       expect.objectContaining({
         method: 'POST',
-        headers: expect.objectContaining({ Authorization: `Bearer ${token}` }),
+        credentials: 'include',
         body: JSON.stringify({ tickets: 2 }),
       }),
     )
+    expect(fetchSpy.mock.calls[3]?.[1]?.headers).not.toHaveProperty('Authorization')
 
     resolveBooking(
       new Response(
@@ -240,15 +228,15 @@ describe('Ticket booking workflow', () => {
     expect(within(dialog).getByText(/₹24\.68/)).toBeInTheDocument()
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledTimes(4)
+      expect(fetchSpy).toHaveBeenCalledTimes(5)
     })
-    expect(fetchSpy.mock.calls[3]?.[0]).toBe('/api/events/search?name=Indie')
+    expect(fetchSpy.mock.calls[4]?.[0]).toBe('/api/events/search?name=Indie')
     expect(await screen.findByText('4 seats available')).toBeInTheDocument()
   })
 
   it('displays insufficient seats and unavailable event feedback from the backend', async () => {
-    seedSession()
     vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(jsonResponse([upcomingEvent]))
       .mockReturnValueOnce(jsonResponse({ message: 'Insufficient available seats' }, 409))
       .mockReturnValueOnce(jsonResponse({ message: 'Event not available' }, 404))
@@ -273,8 +261,8 @@ describe('Ticket booking workflow', () => {
   })
 
   it('clears session and redirects to /login when booking returns HTTP 401', async () => {
-    seedSession()
     vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(jsonResponse([upcomingEvent]))
       .mockReturnValueOnce(jsonResponse({ message: 'Unauthorized' }, 401))
 
@@ -288,13 +276,15 @@ describe('Ticket booking workflow', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
     })
-    expect(sessionStorage.getItem('event-session')).toBeNull()
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
   })
 
   it('portals dialog to document.body, locks body scroll, and restores overflow and focus on close', async () => {
-    seedSession()
     document.body.style.overflow = 'auto'
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([upcomingEvent]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse([upcomingEvent]))
     const user = userEvent.setup()
 
     render(<App />)

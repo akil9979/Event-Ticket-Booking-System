@@ -35,6 +35,7 @@ const featuredEvents = [
 
 describe('Landing page route', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
     window.history.pushState({}, '', '/')
   })
@@ -44,7 +45,10 @@ describe('Landing page route', () => {
   })
 
   it('shows upcoming preview events on / and requires login before booking', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse(featuredEvents))
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse({ message: 'Unauthorized' }, 401))
+      .mockReturnValueOnce(jsonResponse(featuredEvents))
     const user = userEvent.setup()
 
     render(<App />)
@@ -59,8 +63,9 @@ describe('Landing page route', () => {
 
     expect(await screen.findByText('Indie Rock Night')).toBeInTheDocument()
     expect(screen.getByText('TypeScript Summit')).toBeInTheDocument()
-    expect(fetchSpy).toHaveBeenCalledTimes(1)
-    expect(fetchSpy).toHaveBeenCalledWith('/api/events/featured', expect.any(Object))
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    expect(fetchSpy).toHaveBeenNthCalledWith(1, '/api/auth/me', expect.objectContaining({ credentials: 'include' }))
+    expect(fetchSpy).toHaveBeenNthCalledWith(2, '/api/events/featured', expect.any(Object))
 
     const footer = screen.getByRole('contentinfo')
     expect(within(footer).getByRole('link', { name: /evently/i })).toHaveAttribute('href', '/')
@@ -70,31 +75,20 @@ describe('Landing page route', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
-    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
   })
 
   it('connects authenticated visitors on / to /events and /my-bookings', async () => {
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse(featuredEvents))
-    const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-    const payload = btoa(
-      JSON.stringify({
-        sub: '11111111-1111-4111-8111-111111111111',
-        role: 'USER',
-        exp: 2_000_000_000,
-      }),
-    )
-    sessionStorage.setItem(
-      'event-session',
-      JSON.stringify({
-        token: `${header}.${payload}.signature`,
-        user: {
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(
+        jsonResponse({
           id: 'u-1',
           name: 'Ada Lovelace',
           email: 'ada@example.com',
           role: 'USER',
-        },
-      }),
-    )
+        }),
+      )
+      .mockReturnValueOnce(jsonResponse(featuredEvents))
 
     render(<App />)
 
@@ -109,5 +103,7 @@ describe('Landing page route', () => {
       '/my-bookings',
     )
     expect(screen.getAllByRole('button', { name: /book tickets/i }).length).toBeGreaterThan(0)
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
   })
 })

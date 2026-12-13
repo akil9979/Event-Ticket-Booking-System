@@ -3,30 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 
-function seedSession(role: 'USER' | 'ADMIN' = 'USER') {
-  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const payload = btoa(
-    JSON.stringify({
-      sub: '11111111-1111-4111-8111-111111111111',
-      role,
-      exp: 2_000_000_000,
-    }),
-  )
-  const token = `${header}.${payload}.signature`
-
-  sessionStorage.setItem(
-    'event-session',
-    JSON.stringify({
-      token,
-      user: {
-        id: 'u-1',
-        name: role === 'ADMIN' ? 'Ada Admin' : 'Ada Lovelace',
-        email: 'ada@example.com',
-        role,
-      },
-    }),
-  )
-  return token
+function makeUser(role: 'USER' | 'ADMIN' = 'USER') {
+  return {
+    id: 'u-1',
+    name: role === 'ADMIN' ? 'Ada Admin' : 'Ada Lovelace',
+    email: 'ada@example.com',
+    role,
+  }
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -51,6 +34,7 @@ const sampleEvent = {
 
 describe('Two-level Navbar and HeaderSearchBar', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
     window.history.pushState({}, '', '/events')
   })
@@ -60,8 +44,9 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
   })
 
   it('renders two-level navigation with Home, Explore Events, My Bookings, and role-based links', async () => {
-    seedSession('USER')
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser('USER')))
+      .mockReturnValueOnce(jsonResponse([]))
 
     render(<App />)
 
@@ -79,8 +64,9 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
   })
 
   it('shows Admin Dashboard link with active state for ADMIN users', async () => {
-    seedSession('ADMIN')
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser('ADMIN')))
+      .mockReturnValueOnce(jsonResponse([]))
     window.history.pushState({}, '', '/admin')
 
     render(<App />)
@@ -92,9 +78,9 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
   })
 
   it('searches by name and category from the header while preserving advanced filters and clearing cleanly', async () => {
-    seedSession('USER')
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser('USER')))
       .mockReturnValueOnce(jsonResponse([]))
       .mockReturnValueOnce(jsonResponse([sampleEvent]))
       .mockReturnValueOnce(jsonResponse([sampleEvent]))
@@ -117,27 +103,27 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
 
     await user.selectOptions(categorySelect, 'Music')
     expect(fetchSpy).toHaveBeenNthCalledWith(
-      3,
+      4,
       '/api/events/search?venue=Blue+Note&category=Music',
-      expect.any(Object),
+      expect.objectContaining({ credentials: 'include' }),
     )
 
     await user.type(headerInput, 'Jazz')
     await user.click(screen.getByRole('button', { name: /submit search/i }))
 
     expect(fetchSpy).toHaveBeenNthCalledWith(
-      4,
+      5,
       '/api/events/search?name=Jazz&venue=Blue+Note&category=Music',
-      expect.any(Object),
+      expect.objectContaining({ credentials: 'include' }),
     )
 
     await user.click(screen.getByRole('button', { name: /clear search/i }))
 
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenNthCalledWith(
-        5,
+        6,
         '/api/events/search?venue=Blue+Note',
-        expect.any(Object),
+        expect.objectContaining({ credentials: 'include' }),
       )
     })
     expect(headerInput).toHaveValue('')
@@ -145,9 +131,9 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
   })
 
   it('navigates from My Bookings to Events and runs a single search without duplicate requests', async () => {
-    seedSession('USER')
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser('USER')))
       .mockReturnValueOnce(jsonResponse([]))
       .mockReturnValueOnce(jsonResponse([sampleEvent]))
 
@@ -164,11 +150,11 @@ describe('Two-level Navbar and HeaderSearchBar', () => {
     )
 
     expect(await screen.findByText('Jazz Night')).toBeInTheDocument()
-    expect(fetchSpy).toHaveBeenCalledTimes(2)
+    expect(fetchSpy).toHaveBeenCalledTimes(3)
     expect(fetchSpy).toHaveBeenNthCalledWith(
-      2,
+      3,
       '/api/events/search?name=Jazz&category=Music',
-      expect.any(Object),
+      expect.objectContaining({ credentials: 'include' }),
     )
 
     const nav = screen.getByRole('navigation', { name: /primary navigation/i })

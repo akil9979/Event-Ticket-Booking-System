@@ -12,19 +12,13 @@ function response(body: unknown, status = 200) {
   )
 }
 
-function seedSession(role: 'ADMIN' | 'USER' = 'ADMIN') {
-  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const payload = btoa(JSON.stringify({ sub: 'u-1', role, exp: 2_000_000_000 }))
-  const token = `${header}.${payload}.signature`
-
-  sessionStorage.setItem(
-    'event-session',
-    JSON.stringify({
-      token,
-      user: { id: 'u-1', name: 'Ada Admin', email: 'ada@example.com', role },
-    }),
-  )
-  return token
+function makeUser(role: 'ADMIN' | 'USER' = 'ADMIN') {
+  return {
+    id: 'u-1',
+    name: role === 'ADMIN' ? 'Ada Admin' : 'Ada Lovelace',
+    email: 'ada@example.com',
+    role,
+  }
 }
 
 const event = {
@@ -40,6 +34,7 @@ const event = {
 
 describe('Administrator event management', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
     window.history.pushState({}, '', '/admin')
   })
@@ -49,8 +44,10 @@ describe('Administrator event management', () => {
   })
 
   it('shows administrator navigation and loads upcoming events', async () => {
-    const token = seedSession()
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(response([event]))
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response(makeUser('ADMIN')))
+      .mockReturnValueOnce(response([event]))
 
     render(<App />)
 
@@ -61,27 +58,29 @@ describe('Administrator event management', () => {
         name: /admin dashboard/i,
       }),
     ).toBeInTheDocument()
-    expect(fetchSpy).toHaveBeenCalledWith(
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
       '/api/events',
-      expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: `Bearer ${token}` }),
-      }),
+      expect.objectContaining({ credentials: 'include' }),
     )
+    expect(fetchSpy.mock.calls[1]?.[1]?.headers).not.toHaveProperty('Authorization')
   })
 
-  it('rejects direct administrator access for regular users', () => {
-    seedSession('USER')
+  it('rejects direct administrator access for regular users', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response(makeUser('USER')))
+      .mockReturnValueOnce(response([]))
 
     render(<App />)
 
-    expect(screen.getByRole('heading', { name: /discover upcoming events/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /discover upcoming events/i })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /admin dashboard/i })).not.toBeInTheDocument()
   })
 
   it('searches upcoming events from the administrator dashboard', async () => {
-    seedSession()
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response(makeUser('ADMIN')))
       .mockReturnValueOnce(response([event]))
       .mockReturnValueOnce(response([event]))
     const user = userEvent.setup()
@@ -94,16 +93,16 @@ describe('Administrator event management', () => {
 
     expect(await screen.findByText('MUSIC-2027')).toBeInTheDocument()
     expect(fetchSpy).toHaveBeenNthCalledWith(
-      2,
+      3,
       '/api/events/search?name=Music',
-      expect.objectContaining({ headers: expect.any(Object) }),
+      expect.objectContaining({ credentials: 'include' }),
     )
   })
 
   it('validates and creates an event, then refreshes the table', async () => {
-    seedSession()
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response(makeUser('ADMIN')))
       .mockReturnValueOnce(response([]))
       .mockReturnValueOnce(response(event, 201))
       .mockReturnValueOnce(response([event]))
@@ -126,13 +125,14 @@ describe('Administrator event management', () => {
     await user.type(within(dialog).getByLabelText(/available seats/i), '20')
     await user.click(within(dialog).getByRole('button', { name: /save event/i }))
 
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(4))
     expect(await screen.findByText('MUSIC-2027')).toBeInTheDocument()
   })
 
   it('focuses the first event field and closes the form with Escape', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(response([]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response(makeUser('ADMIN')))
+      .mockReturnValueOnce(response([]))
     const user = userEvent.setup()
 
     render(<App />)
@@ -145,9 +145,9 @@ describe('Administrator event management', () => {
   })
 
   it('adds seats after confirmation and refreshes inventory', async () => {
-    seedSession()
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response(makeUser('ADMIN')))
       .mockReturnValueOnce(response([event]))
       .mockReturnValueOnce(response({ ...event, availableSeats: 25 }))
       .mockReturnValueOnce(response([{ ...event, availableSeats: 25 }]))
@@ -162,21 +162,22 @@ describe('Administrator event management', () => {
     await user.type(within(dialog).getByLabelText(/additional seats/i), '5')
     await user.click(within(dialog).getByRole('button', { name: /add seats/i }))
 
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(4))
     expect(fetchSpy).toHaveBeenNthCalledWith(
-      2,
+      3,
       `/api/events/${event.id}/add-seats`,
       expect.objectContaining({
         method: 'POST',
+        credentials: 'include',
         body: JSON.stringify({ seats: 5 }),
       }),
     )
   })
 
   it('preserves the event start time when editing only the ticket price', async () => {
-    seedSession()
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response(makeUser('ADMIN')))
       .mockReturnValueOnce(response([event]))
       .mockReturnValueOnce(response({ ...event, ticketPrice: '600.00' }))
       .mockReturnValueOnce(response([{ ...event, ticketPrice: '600.00' }]))
@@ -193,18 +194,19 @@ describe('Administrator event management', () => {
     await user.click(within(dialog).getByRole('button', { name: /save event/i }))
 
     expect(fetchSpy).toHaveBeenNthCalledWith(
-      2,
+      3,
       `/api/events/${event.id}`,
       expect.objectContaining({
         method: 'PUT',
+        credentials: 'include',
         body: expect.stringContaining('"startsAt":"2027-05-10T18:30:00.000Z"'),
       }),
     )
   })
 
   it('requires delete confirmation and reports deletion conflicts', async () => {
-    seedSession()
     vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(response(makeUser('ADMIN')))
       .mockReturnValueOnce(response([event]))
       .mockReturnValueOnce(response({ message: 'Event has confirmed bookings' }, 409))
     const user = userEvent.setup()

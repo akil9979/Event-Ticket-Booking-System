@@ -3,19 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 
-function makeToken(
-  expOffsetSeconds = 3600,
-  subject = '11111111-1111-4111-8111-111111111111',
-) {
-  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const payload = btoa(
-    JSON.stringify({
-      sub: subject,
-      role: 'USER',
-      exp: Math.floor(Date.now() / 1000) + expOffsetSeconds,
-    }),
-  )
-  return `${header}.${payload}.signature`
+function makeUser(name = 'Ada Lovelace', id = 'u-1') {
+  return {
+    id,
+    name,
+    email: `${name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
+    role: 'USER' as const,
+  }
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -27,19 +21,9 @@ function jsonResponse(body: unknown, status = 200) {
   )
 }
 
-function seedSession(token = makeToken()) {
-  sessionStorage.setItem(
-    'event-session',
-    JSON.stringify({
-      token,
-      user: { id: 'u-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'USER' },
-    }),
-  )
-  return token
-}
-
 describe('Event discovery and filtering regression tests', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
     window.history.pushState({}, '', '/events')
   })
@@ -49,16 +33,18 @@ describe('Event discovery and filtering regression tests', () => {
   })
 
   it('shows loading state and renders upcoming events including sold-out status', async () => {
-    const token = seedSession()
     let resolveEvents!: (value: Response) => void
     const pending = new Promise<Response>((resolve) => {
       resolveEvents = resolve
     })
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(pending)
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(pending)
 
     render(<App />)
 
-    expect(screen.getByText(/loading events/i)).toBeInTheDocument()
+    expect(await screen.findByText(/loading events/i)).toBeInTheDocument()
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
 
     resolveEvents(
@@ -95,17 +81,18 @@ describe('Event discovery and filtering regression tests', () => {
     expect(screen.getByText('Sold out')).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
 
-    expect(fetchSpy).toHaveBeenCalledWith(
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
       '/api/events',
-      expect.objectContaining({
-        headers: expect.objectContaining({ Authorization: `Bearer ${token}` }),
-      }),
+      expect.objectContaining({ credentials: 'include' }),
     )
+    expect(fetchSpy.mock.calls[1]?.[1]?.headers).not.toHaveProperty('Authorization')
   })
 
   it('renders empty state when no events are returned', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse([]))
 
     render(<App />)
 
@@ -113,8 +100,9 @@ describe('Event discovery and filtering regression tests', () => {
   })
 
   it('renders error state when loading events fails', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse({ message: 'Server error' }, 500))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse({ message: 'Server error' }, 500))
 
     render(<App />)
 
@@ -122,9 +110,9 @@ describe('Event discovery and filtering regression tests', () => {
   })
 
   it('submits all search and filter parameters and clears filters', async () => {
-    seedSession()
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(jsonResponse([]))
       .mockReturnValueOnce(
         jsonResponse([
@@ -161,7 +149,7 @@ describe('Event discovery and filtering regression tests', () => {
     expect(await screen.findByText('Jazz Fest')).toBeInTheDocument()
     expect(screen.getByText('Venue: City Hall')).toBeInTheDocument()
 
-    const searchUrl = String(fetchSpy.mock.calls[1]?.[0])
+    const searchUrl = String(fetchSpy.mock.calls[2]?.[0])
     expect(searchUrl.startsWith('/api/events/search?')).toBe(true)
     const params = new URLSearchParams(searchUrl.split('?')[1])
     expect(params.get('name')).toBe('Jazz')
@@ -175,9 +163,9 @@ describe('Event discovery and filtering regression tests', () => {
     await user.click(screen.getByRole('button', { name: /clear all filters/i }))
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledTimes(3)
+      expect(fetchSpy).toHaveBeenCalledTimes(4)
     })
-    expect(fetchSpy.mock.calls[2]?.[0]).toBe('/api/events')
+    expect(fetchSpy.mock.calls[3]?.[0]).toBe('/api/events')
     expect(screen.getByPlaceholderText('Search event names...')).toHaveValue('')
   })
 
@@ -188,8 +176,10 @@ describe('Event discovery and filtering regression tests', () => {
   ])(
     'rejects invalid filter range (%s) without calling search API',
     async (_label, values: Partial<Record<'minPrice' | 'maxPrice' | 'startDate' | 'endDate', string>>) => {
-      seedSession()
-      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockReturnValueOnce(jsonResponse(makeUser()))
+        .mockReturnValueOnce(jsonResponse([]))
       const user = userEvent.setup()
 
       render(<App />)
@@ -214,64 +204,62 @@ describe('Event discovery and filtering regression tests', () => {
       await user.click(within(filterDialog).getByRole('button', { name: /apply filters/i }))
 
       expect(within(filterDialog).getByRole('alert')).toHaveTextContent(/check your filter ranges/i)
-      expect(fetchSpy).toHaveBeenCalledTimes(1)
+      expect(fetchSpy).toHaveBeenCalledTimes(2)
     },
   )
 
   it('clears session and redirects to /login on HTTP 401', async () => {
-    seedSession()
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse({ message: 'Token expired' }, 401))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
+      .mockReturnValueOnce(jsonResponse({ message: 'Token expired' }, 401))
 
     render(<App />)
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
     })
-    expect(sessionStorage.getItem('event-session')).toBeNull()
+    expect(localStorage.length).toBe(0)
+    expect(sessionStorage.length).toBe(0)
   })
 
   it('does not clear a newer session when an older request returns HTTP 401', async () => {
-    const originalSession = {
-      token: makeToken(),
-      user: { id: 'u-1', name: 'Ada Lovelace', email: 'ada@example.com', role: 'USER' as const },
-    }
-    const newerSession = {
-      token: makeToken(3600, '22222222-2222-4222-8222-222222222222'),
-      user: { id: 'u-2', name: 'Grace Hopper', email: 'grace@example.com', role: 'USER' as const },
-    }
-    let resolveRequest!: (value: Response) => void
-    const pendingRequest = new Promise<Response>((resolve) => {
-      resolveRequest = resolve
+    const originalUser = makeUser('Ada Lovelace', 'u-1')
+    const newerUser = makeUser('Grace Hopper', 'u-2')
+    let resolveStaleRequest!: (value: Response) => void
+    const pendingStaleRequest = new Promise<Response>((resolve) => {
+      resolveStaleRequest = resolve
     })
 
-    expect(originalSession.token).not.toBe(newerSession.token)
-
-    localStorage.setItem('event-session', JSON.stringify(originalSession))
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(pendingRequest)
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(originalUser))
+      .mockReturnValueOnce(pendingStaleRequest)
+      .mockReturnValueOnce(jsonResponse(newerUser))
+      .mockReturnValueOnce(jsonResponse([]))
 
     render(<App />)
 
-    localStorage.setItem('event-session', JSON.stringify(newerSession))
+    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
+
+    const otherTab = new BroadcastChannel('evently-auth')
+    otherTab.postMessage({ type: 'login' })
+    otherTab.close()
+
+    expect(await screen.findByText('Grace Hopper')).toBeInTheDocument()
+
     await act(async () => {
-      window.dispatchEvent(
-        new StorageEvent('storage', {
-          key: 'event-session',
-          newValue: JSON.stringify(newerSession),
-          storageArea: localStorage,
-          url: window.location.href,
+      resolveStaleRequest(
+        new Response(JSON.stringify({ message: 'Token expired' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
         }),
       )
     })
-    resolveRequest(await jsonResponse({ message: 'Token expired' }, 401))
 
-    await waitFor(() => {
-      expect(JSON.parse(localStorage.getItem('event-session') || 'null')).toEqual(newerSession)
-    })
     expect(screen.getByText('Grace Hopper')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /discover upcoming events/i })).toBeInTheDocument()
   })
 
   it('ignores stale network responses when a newer request resolves first', async () => {
-    seedSession()
     let resolveInitial!: (value: Response) => void
     const initialPending = new Promise<Response>((resolve) => {
       resolveInitial = resolve
@@ -279,6 +267,7 @@ describe('Event discovery and filtering regression tests', () => {
 
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(initialPending)
       .mockReturnValueOnce(
         jsonResponse([
@@ -297,7 +286,7 @@ describe('Event discovery and filtering regression tests', () => {
     const user = userEvent.setup()
     render(<App />)
 
-    expect(screen.getByText(/loading events/i)).toBeInTheDocument()
+    expect(await screen.findByText(/loading events/i)).toBeInTheDocument()
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
 
     await user.type(
@@ -307,7 +296,6 @@ describe('Event discovery and filtering regression tests', () => {
 
     expect(await screen.findByText('Fresh Search Result')).toBeInTheDocument()
 
-    // Now resolve the older initial request with stale data
     resolveInitial(
       new Response(
         JSON.stringify([
@@ -325,18 +313,17 @@ describe('Event discovery and filtering regression tests', () => {
       ),
     )
 
-    // Wait a microtask tick and ensure stale event does not overwrite fresh result
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledTimes(2)
+      expect(fetchSpy).toHaveBeenCalledTimes(3)
     })
     expect(screen.getByText('Fresh Search Result')).toBeInTheDocument()
     expect(screen.queryByText('Stale Initial Event')).not.toBeInTheDocument()
   })
 
   it('allows opening filters, closing with Escape, and removing individual active filter chips', async () => {
-    seedSession()
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser()))
       .mockReturnValueOnce(jsonResponse([]))
       .mockReturnValueOnce(
         jsonResponse([
@@ -375,7 +362,7 @@ describe('Event discovery and filtering regression tests', () => {
     await user.click(screen.getByRole('button', { name: /remove venue filter/i }))
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenNthCalledWith(3, '/api/events/search?category=Music', expect.any(Object))
+      expect(fetchSpy).toHaveBeenNthCalledWith(4, '/api/events/search?category=Music', expect.any(Object))
     })
     expect(screen.queryByText('Venue: Blue Note')).not.toBeInTheDocument()
     expect(screen.getByText('Category: Music')).toBeInTheDocument()

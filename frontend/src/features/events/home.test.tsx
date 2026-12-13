@@ -4,30 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { getCategoryImage } from './categoryImages'
 
-function seedSession(role: 'USER' | 'ADMIN' = 'USER') {
-  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const payload = btoa(
-    JSON.stringify({
-      sub: '11111111-1111-4111-8111-111111111111',
-      role,
-      exp: 2_000_000_000,
-    }),
-  )
-  const token = `${header}.${payload}.signature`
-
-  sessionStorage.setItem(
-    'event-session',
-    JSON.stringify({
-      token,
-      user: {
-        id: 'u-1',
-        name: role === 'ADMIN' ? 'Ada Admin' : 'Ada Lovelace',
-        email: 'ada@example.com',
-        role,
-      },
-    }),
-  )
-  return token
+function makeUser(role: 'USER' | 'ADMIN' = 'USER') {
+  return {
+    id: 'u-1',
+    name: role === 'ADMIN' ? 'Ada Admin' : 'Ada Lovelace',
+    email: 'ada@example.com',
+    role,
+  }
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -71,6 +54,7 @@ const sampleEvents = [
 
 describe('HomePage and category images', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
     window.history.pushState({}, '', '/home')
   })
@@ -98,8 +82,9 @@ describe('HomePage and category images', () => {
   })
 
   it('loads real upcoming events, category discovery sections, FAQ, and footer for authenticated users', async () => {
-    seedSession('USER')
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse(sampleEvents))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser('USER')))
+      .mockReturnValueOnce(jsonResponse(sampleEvents))
 
     render(<App />)
 
@@ -139,8 +124,9 @@ describe('HomePage and category images', () => {
   })
 
   it('shows Admin Dashboard link in footer only for ADMIN users', async () => {
-    seedSession('ADMIN')
-    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(jsonResponse([]))
+    vi.spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser('ADMIN')))
+      .mockReturnValueOnce(jsonResponse([]))
 
     render(<App />)
 
@@ -152,9 +138,9 @@ describe('HomePage and category images', () => {
   })
 
   it('allows booking directly from HomePage and refreshes real events', async () => {
-    seedSession('USER')
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse(makeUser('USER')))
       .mockReturnValueOnce(jsonResponse([sampleEvents[2]]))
       .mockReturnValueOnce(
         jsonResponse(
@@ -184,16 +170,24 @@ describe('HomePage and category images', () => {
     await user.click(within(dialog).getByRole('button', { name: /done/i }))
 
     expect(await screen.findByText('7 seats available')).toBeInTheDocument()
-    expect(fetchSpy).toHaveBeenCalledTimes(3)
+    expect(fetchSpy).toHaveBeenCalledTimes(4)
   })
 
-  it('does not call protected event APIs when unauthenticated visitors view /home', () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+  it('does not call protected event APIs when unauthenticated visitors view /home', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(jsonResponse({ message: 'Unauthorized' }, 401))
 
     render(<App />)
 
-    expect(fetchSpy).not.toHaveBeenCalled()
-    expect(screen.getByRole('heading', { name: /sign in to view live events/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /sign in to view live events/i }),
+    ).toBeInTheDocument()
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/auth/me',
+      expect.objectContaining({ credentials: 'include' }),
+    )
     expect(screen.getByRole('link', { name: /sign in to browse/i })).toHaveAttribute(
       'href',
       '/login',
